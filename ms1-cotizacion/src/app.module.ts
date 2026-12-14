@@ -1,0 +1,75 @@
+import { Module, Provider } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
+import { TOKENS } from './application/ports';
+import { ConsultarPedidos } from './application/use-cases/consultar-pedidos.use-case';
+import { ActualizarPedido, CalcularCotizacion, CrearPedido } from './application/use-cases/cotizar.use-cases';
+import {
+  CambiarEstadoProduccion,
+  EnviarCotizacion,
+  ObtenerPdfCotizacion,
+  RegistrarPago,
+  ResponderCotizacion,
+  SolicitarRevision,
+} from './application/use-cases/flujo-pedido.use-cases';
+import { GestionarCatalogo } from './application/use-cases/gestionar-catalogo.use-case';
+import { GenerarReporteVentas } from './application/use-cases/reporte-ventas.use-case';
+import { VencerCotizaciones } from './application/use-cases/vencer-cotizaciones.use-case';
+import { JoseJwtVerificador, JWT_VERIFICADOR } from './infrastructure/auth/jwt-verificador';
+import { CorreoNotificador } from './infrastructure/correo/correo.notificador';
+import { DirectorioUsuariosClient } from './infrastructure/http/directorio-usuarios.client';
+import { PdfKitGenerador } from './infrastructure/pdf/pdfkit.generador';
+import { PrismaCatalogoRepositorio } from './infrastructure/prisma/prisma-catalogo.repositorio';
+import { PrismaPedidoRepositorio } from './infrastructure/prisma/prisma-pedido.repositorio';
+import { PrismaService } from './infrastructure/prisma/prisma.service';
+import { VencimientoJob } from './infrastructure/scheduler/vencimiento.job';
+import { AdminController } from './interfaces/http/controllers/admin.controller';
+import { CatalogoController } from './interfaces/http/controllers/catalogo.controller';
+import { HealthController } from './interfaces/http/controllers/health.controller';
+import { PedidosController } from './interfaces/http/controllers/pedidos.controller';
+import { ErroresFilter } from './interfaces/http/filters/errores.filter';
+import { AuthGuard } from './interfaces/http/guards/auth';
+
+const { PedidoRepositorio: PED, CatalogoRepositorio: CAT, Notificador: NOT, GeneradorPdf: PDF, Reloj: REL } = TOKENS;
+
+/** Registra un caso de uso (clase sin dependencias de Nest) con sus puertos. */
+function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Provider {
+  return {
+    provide: clase,
+    useFactory: (...deps: unknown[]) => new (clase as unknown as new (...a: unknown[]) => T)(...deps),
+    inject: inject as never[],
+  };
+}
+
+@Module({
+  imports: [ScheduleModule.forRoot()],
+  controllers: [HealthController, CatalogoController, PedidosController, AdminController],
+  providers: [
+    PrismaService,
+    DirectorioUsuariosClient,
+    { provide: PED, useClass: PrismaPedidoRepositorio },
+    { provide: CAT, useClass: PrismaCatalogoRepositorio },
+    { provide: NOT, useClass: CorreoNotificador },
+    { provide: PDF, useClass: PdfKitGenerador },
+    { provide: REL, useValue: { ahora: () => new Date() } },
+    { provide: JWT_VERIFICADOR, useFactory: () => new JoseJwtVerificador() },
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_FILTER, useClass: ErroresFilter },
+
+    casoDeUso(CalcularCotizacion, [CAT]),
+    casoDeUso(CrearPedido, [CalcularCotizacion, PED, REL]),
+    casoDeUso(ActualizarPedido, [CalcularCotizacion, PED]),
+    casoDeUso(ConsultarPedidos, [PED]),
+    casoDeUso(SolicitarRevision, [PED]),
+    casoDeUso(EnviarCotizacion, [PED, PDF, NOT, REL]),
+    casoDeUso(ResponderCotizacion, [PED, REL]),
+    casoDeUso(RegistrarPago, [PED, REL]),
+    casoDeUso(CambiarEstadoProduccion, [PED, NOT]),
+    casoDeUso(ObtenerPdfCotizacion, [PED, PDF]),
+    casoDeUso(VencerCotizaciones, [PED, NOT, REL]),
+    casoDeUso(GenerarReporteVentas, [PED]),
+    casoDeUso(GestionarCatalogo, [CAT]),
+    VencimientoJob,
+  ],
+})
+export class AppModule {}
