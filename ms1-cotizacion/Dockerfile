@@ -3,7 +3,9 @@ FROM node:20-alpine AS build
 RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set fetch-retries 5 && npm config set fetch-retry-maxtimeout 120000 && \
+    npm ci --no-audit --no-fund
 COPY prisma ./prisma
 RUN npx prisma generate
 COPY tsconfig*.json nest-cli.json ./

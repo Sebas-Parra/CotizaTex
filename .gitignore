@@ -20,3 +20,4 @@ coverage/
 uploads/
 keys/
 *.pem
+*.tsbuildinfo
