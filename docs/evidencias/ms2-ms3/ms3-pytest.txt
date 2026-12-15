@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-8.3.4, pluggy-1.7.0 -- /home/snowmanst/Desktop/8Semester/Construccion/ProyectoCotizaTex/ms3-diseno-ia/.venv/bin/python
+rootdir: /home/snowmanst/Desktop/8Semester/Construccion/ProyectoCotizaTex/ms3-diseno-ia
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 42 items
+
+tests/test_cupo_postgres.py::test_40_hilos_simultaneos_solo_5_reservas_exitosas PASSED [  2%]
+tests/test_cupo_postgres.py::test_reservas_secuenciales_concurrentes_nunca_superan_5 PASSED [  4%]
+tests/test_disenos_api.py::test_health PASSED                            [  7%]
+tests/test_disenos_api.py::test_sube_diseno_optimo PASSED                [  9%]
+tests/test_disenos_api.py::test_menos_de_150_ppp_se_rechaza_con_422 PASSED [ 11%]
+tests/test_disenos_api.py::test_entre_150_y_299_acepta_con_advertencia PASSED [ 14%]
+tests/test_disenos_api.py::test_archivo_que_no_es_imagen_aunque_diga_png PASSED [ 16%]
+tests/test_disenos_api.py::test_tamano_fuera_de_rango_400 PASSED         [ 19%]
+tests/test_disenos_api.py::test_configuracion_recalcula_ppp_y_rechaza_si_baja_de_150 PASSED [ 21%]
+tests/test_disenos_api.py::test_quitar_fondo_uniforme PASSED             [ 23%]
+tests/test_disenos_api.py::test_quitar_fondo_no_uniforme_422 PASSED      [ 26%]
+tests/test_disenos_api.py::test_acceso_y_estado_del_pedido PASSED        [ 28%]
+tests/test_disenos_api.py::test_no_se_modifica_un_pedido_aprobado PASSED [ 30%]
+tests/test_disenos_api.py::test_zona_o_detalle_ajenos_422 PASSED         [ 33%]
+tests/test_disenos_api.py::test_nuevo_diseno_reemplaza_al_anterior PASSED [ 35%]
+tests/test_ia.py::test_mock_genera_png_valido_sin_internet PASSED        [ 38%]
+tests/test_ia.py::test_selecciona_mock_sin_credenciales_y_cloudflare_con_credenciales PASSED [ 40%]
+tests/test_ia.py::test_limite_de_5_generaciones_por_pedido PASSED        [ 42%]
+tests/test_ia.py::test_el_limite_es_por_pedido PASSED                    [ 45%]
+tests/test_ia.py::test_fallo_del_proveedor_marca_fallida_no_descuenta_y_devuelve_503 PASSED [ 47%]
+tests/test_ia.py::test_proveedor_que_tarda_mas_del_limite_da_503 PASSED  [ 50%]
+tests/test_ia.py::test_una_generacion_a_la_vez_por_pedido PASSED         [ 52%]
+tests/test_ia.py::test_reservas_concurrentes_no_superan_el_limite PASSED [ 54%]
+tests/test_ia.py::test_usar_generacion_crea_diseno_ia_y_valida_ppp PASSED [ 57%]
+tests/test_ia.py::test_otro_cliente_no_puede_generar PASSED              [ 59%]
+tests/test_ppp.py::test_formula_ppp[1181-10-299.97] PASSED               [ 61%]
+tests/test_ppp.py::test_formula_ppp[3543-30-299.98] PASSED               [ 64%]
+tests/test_ppp.py::test_formula_ppp[591-10-150.11] PASSED                [ 66%]
+tests/test_ppp.py::test_formula_ppp[1024-30-86.7] PASSED                 [ 69%]
+tests/test_ppp.py::test_formula_ppp[2362-20-299.97] PASSED               [ 71%]
+tests/test_ppp.py::test_clasificacion_ppp[149.99-RECHAZADA] PASSED       [ 73%]
+tests/test_ppp.py::test_clasificacion_ppp[150-ADVERTENCIA] PASSED        [ 76%]
+tests/test_ppp.py::test_clasificacion_ppp[299.99-ADVERTENCIA] PASSED     [ 78%]
+tests/test_ppp.py::test_clasificacion_ppp[300-OPTIMA] PASSED             [ 80%]
+tests/test_ppp.py::test_clasificacion_ppp[600-OPTIMA] PASSED             [ 83%]
+tests/test_ppp.py::test_ancho_maximo_para_150_ppp PASSED                 [ 85%]
+tests/test_ppp.py::test_ancho_invalido PASSED                            [ 88%]
+tests/test_ppp.py::test_acepta_png_y_jpg_por_contenido PASSED            [ 90%]
+tests/test_ppp.py::test_rechaza_por_magic_bytes_o_contenido[esto no es una imagen, aunque se llame logo.png] PASSED [ 92%]
+tests/test_ppp.py::test_rechaza_por_magic_bytes_o_contenido[GIF89a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00] PASSED [ 95%]
+tests/test_ppp.py::test_rechaza_por_magic_bytes_o_contenido[\x89PNG\r\n\x1a\nbasura] PASSED [ 97%]
+tests/test_ppp.py::test_rechaza_vacio_y_mayor_a_10_mb PASSED             [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/starlette/testclient.py:40
+  /home/snowmanst/Desktop/8Semester/Construccion/ProyectoCotizaTex/ms3-diseno-ia/.venv/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 42 passed, 1 warning in 4.84s =========================

@@ -1,0 +1,47 @@
+23:47:41.715 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [ec.edu.espe.cotizatex.auth.AuthFlujoTest]: AuthFlujoTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+23:47:41.771 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration ec.edu.espe.cotizatex.auth.Ms2AuthApplication for test class ec.edu.espe.cotizatex.auth.AuthFlujoTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.5)
+
+2026-12-14T23:47:41.972Z  INFO 91 --- [ms2-auth] [           main] e.edu.espe.cotizatex.auth.AuthFlujoTest  : Starting AuthFlujoTest using Java 21.0.12.1 with PID 91 (started by root in /app)
+2026-12-14T23:47:41.973Z  INFO 91 --- [ms2-auth] [           main] e.edu.espe.cotizatex.auth.AuthFlujoTest  : The following 1 profile is active: "test"
+2026-12-14T23:47:42.404Z  INFO 91 --- [ms2-auth] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-14T23:47:42.432Z  INFO 91 --- [ms2-auth] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 23 ms. Found 4 JPA repository interfaces.
+WARNING: A Java agent has been loaded dynamically (/root/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.19/byte-buddy-agent-1.14.19.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-12-14T23:47:43.299Z  INFO 91 --- [ms2-auth] [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-12-14T23:47:43.335Z  INFO 91 --- [ms2-auth] [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.5.3.Final
+2026-12-14T23:47:43.353Z  INFO 91 --- [ms2-auth] [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-12-14T23:47:43.425Z  INFO 91 --- [ms2-auth] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-14T23:47:43.441Z  INFO 91 --- [ms2-auth] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-14T23:47:43.536Z  INFO 91 --- [ms2-auth] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:mem:authtest user=SA
+2026-12-14T23:47:43.536Z  INFO 91 --- [ms2-auth] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-14T23:47:44.018Z  INFO 91 --- [ms2-auth] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-14T23:47:44.051Z  INFO 91 --- [ms2-auth] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-14T23:47:44.231Z  INFO 91 --- [ms2-auth] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-14T23:47:45.108Z  INFO 91 --- [ms2-auth] [           main] e.e.e.c.auth.security.RsaKeyProvider     : Claves RSA generadas en target/test-keys
+2026-12-14T23:47:45.720Z  INFO 91 --- [ms2-auth] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-14T23:47:45.721Z  INFO 91 --- [ms2-auth] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-14T23:47:45.721Z  INFO 91 --- [ms2-auth] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-14T23:47:45.734Z  INFO 91 --- [ms2-auth] [           main] e.edu.espe.cotizatex.auth.AuthFlujoTest  : Started AuthFlujoTest in 3.905 seconds (process running for 4.447)
+2026-12-14T23:47:45.905Z  INFO 91 --- [ms2-auth] [           main] e.e.e.c.auth.config.DatosSemilla         : Usuario semilla creado: admin@cotizatex.local (ADMIN)
+2026-12-14T23:47:45.980Z  INFO 91 --- [ms2-auth] [           main] e.e.e.c.auth.config.DatosSemilla         : Usuario semilla creado: produccion@cotizatex.local (PRODUCCION)
+2026-12-14T23:47:46.047Z  INFO 91 --- [ms2-auth] [           main] e.e.e.c.auth.config.DatosSemilla         : Usuario semilla creado: cliente@cotizatex.local (CLIENTE)
+-------------------------------------------------------------------------------
+Test set: ec.edu.espe.cotizatex.auth.AuthFlujoTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.533 s -- in ec.edu.espe.cotizatex.auth.AuthFlujoTest
+-------------------------------------------------------------------------------
+Test set: ec.edu.espe.cotizatex.auth.CedulaEcuatorianaTest
+-------------------------------------------------------------------------------
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in ec.edu.espe.cotizatex.auth.CedulaEcuatorianaTest

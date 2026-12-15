@@ -1,0 +1,38 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "cotizatex_test", schema "cotizacion" at "localhost:5433"
+
+Applying migration `20261214000000_inicial`
+
+Database reset successful
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261214000000_inicial/
+    └─ migration.sql
+
+PASS integracion test/integration/pedidos.int-spec.ts
+  MS1 · integración HTTP + PostgreSQL
+    ✓ GET /health es público y verifica la BD (20 ms)
+    ✓ GET /catalogo devuelve los datos semilla (13 ms)
+    ✓ POST /calcular: caso obligatorio $218,50 ignorando precios del cliente (RN-01…RN-05) (11 ms)
+    ✓ cantidad inválida (0, decimal, texto) → 400 (9 ms)
+    ✓ FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado (139 ms)
+    ✓ RECHAZO: queda «Rechazada» y no admite anticipo ni producción (71 ms)
+    ✓ VENCIMIENTO: tarea diaria marca «Vencida» a los 15 días sin anticipo (87 ms)
+    ✓ anticipo después de la fecha de vencimiento → 422 (59 ms)
+    ✓ transiciones inválidas → 409 (15 ms)
+    ✓ catálogo (RF-02): crear, editar y desactivar prenda; escala solapada → 422 (17 ms)
+    ✓ reporte de ventas (RF-07) incluye los pedidos aprobados del periodo (6 ms)
+    seguridad
+      ✓ sin token → 401 (2 ms)
+      ✓ token firmado con otra clave, de otro emisor o expirado → 401 (5 ms)
+      ✓ rol incorrecto → 403 (34 ms)
+      ✓ un cliente no ve ni acepta pedidos ajenos → 403 (27 ms)
+      ✓ id con formato inválido → 400 y pedido inexistente → 404 (3 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       16 passed, 16 total
+Snapshots:   0 total
+Time:        1.301 s, estimated 2 s
+Ran all test suites.
