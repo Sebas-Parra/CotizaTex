@@ -56,6 +56,22 @@ class CloudflareWorkersAI:
 PALETA = ["#271A16", "#9D795F", "#DEBB96", "#E8CEB7", "#C9B5AC", "#EEE6E3"]
 
 
+FUENTES = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+)
+
+
+def _fuente(tamano: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    """DejaVu (con tildes y eñes) si está instalada; si no, la fuente por defecto de Pillow."""
+    for ruta in FUENTES:
+        try:
+            return ImageFont.truetype(ruta, tamano)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=tamano)
+
+
 class ProveedorIAMock:
     """Genera sin internet un PNG simple y determinista a partir del texto (Pillow)."""
 
@@ -69,17 +85,24 @@ class ProveedorIAMock:
         # Formas de colores según el hash del texto
         for i in range(6):
             b = semilla[i * 4 : i * 4 + 4]
-            x, y = b[0] * 3 + 40, b[1] * 3 + 40
-            r = 120 + b[2]
+            # Formas dentro del lienzo, alrededor del centro
+            x, y = 220 + b[0] * 584 // 255, 220 + b[1] * 584 // 255
+            r = 160 + b[2]
             color = PALETA[b[3] % len(PALETA)]
             if i % 2 == 0:
                 d.ellipse((x - r // 2, y - r // 2, x + r // 2, y + r // 2), fill=color)
             else:
                 d.rounded_rectangle((x - r // 2, y - r // 3, x + r // 2, y + r // 3), radius=40, fill=color)
-        fuente = ImageFont.load_default(size=64)
+        fuente = _fuente(64)
         lineas = textwrap.wrap(prompt.strip()[:120], width=22) or ["CotizaTex"]
         alto_total = len(lineas) * 80
         y = (self.lado - alto_total) // 2
+        ancho_max = max(d.textlength(linea, font=fuente) for linea in lineas)
+        d.rounded_rectangle(
+            ((self.lado - ancho_max) / 2 - 40, y - 30, (self.lado + ancho_max) / 2 + 40, y + alto_total + 20),
+            radius=36,
+            fill=(238, 230, 227, 235),
+        )
         for linea in lineas:
             ancho = d.textlength(linea, font=fuente)
             x = (self.lado - ancho) / 2

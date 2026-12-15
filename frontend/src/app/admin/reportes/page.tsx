@@ -1,0 +1,109 @@
+'use client';
+
+import { FormEvent, useEffect, useState } from 'react';
+import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
+import { api, mensajeError, usd } from '@/lib/api';
+
+interface Reporte {
+  cantidadPedidos: number;
+  prendasVendidas: number;
+  totalVendido: number;
+  totalCobrado: number;
+  saldoPorCobrar: number;
+  porPrenda: Array<{ nombrePrenda: string; cantidad: number; monto: number }>;
+  porDia: Array<{ periodo: string; pedidos: number; total: number }>;
+}
+
+const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+const inicioMes = () => `${hoy().slice(0, 8)}01`;
+
+/** RF-07: reportes de ventas por periodo. */
+export default function Reportes() {
+  const [rango, setRango] = useState({ desde: inicioMes(), hasta: hoy() });
+  const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(false);
+
+  async function consultar(r = rango) {
+    setCargando(true);
+    setError(null);
+    try {
+      setReporte(await api<Reporte>(`cotizacion/reportes/ventas?desde=${r.desde}&hasta=${r.hasta}`));
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setCargando(false);
+    }
+  }
+  useEffect(() => void consultar(), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const r = { desde: String(d.get('desde')), hasta: String(d.get('hasta')) };
+    setRango(r);
+    void consultar(r);
+  }
+
+  const maxDia = Math.max(1, ...(reporte?.porDia.map((d) => d.total) ?? [1]));
+
+  return (
+    <>
+      <Titulo titulo="Reportes de ventas" subtitulo="Pedidos aprobados, en producción, listos o entregados, por fecha de creación." />
+      <form onSubmit={enviar} className="tarjeta mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <label><span className="etiqueta">Desde</span><input type="date" name="desde" defaultValue={rango.desde} required className="campo" /></label>
+        <label><span className="etiqueta">Hasta</span><input type="date" name="hasta" defaultValue={rango.hasta} required className="campo" /></label>
+        <button className="btn-primario">Consultar</button>
+      </form>
+      {error && <Alerta>{error}</Alerta>}
+      {cargando && <Cargando />}
+      {reporte && !cargando && (
+        <div className="space-y-6">
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[
+              ['Pedidos', String(reporte.cantidadPedidos)],
+              ['Prendas', String(reporte.prendasVendidas)],
+              ['Vendido', usd(reporte.totalVendido)],
+              ['Cobrado', usd(reporte.totalCobrado)],
+              ['Por cobrar', usd(reporte.saldoPorCobrar)],
+            ].map(([k, v]) => (
+              <div key={k} className="tarjeta">
+                <dt className="text-sm text-cafe-medio">{k}</dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          {reporte.cantidadPedidos === 0 ? (
+            <Vacio>No hay ventas en el periodo seleccionado.</Vacio>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-2">
+              <section className="tarjeta">
+                <h2 className="mb-3">Ventas por día</h2>
+                <ul className="space-y-2">
+                  {reporte.porDia.map((d) => (
+                    <li key={d.periodo} className="grid grid-cols-[88px_1fr_88px] items-center gap-2 text-sm">
+                      <span className="tabular-nums">{d.periodo}</span>
+                      <span className="h-4 rounded bg-cafe-medio" style={{ width: `${(d.total / maxDia) * 100}%` }} aria-hidden />
+                      <span className="text-right tabular-nums">{usd(d.total)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="tarjeta">
+                <h2 className="mb-3">Por prenda</h2>
+                <table className="tabla">
+                  <thead><tr><th>Prenda</th><th className="text-right">Unidades</th><th className="text-right">Subtotal</th></tr></thead>
+                  <tbody>
+                    {reporte.porPrenda.map((p) => (
+                      <tr key={p.nombrePrenda}><td>{p.nombrePrenda}</td><td className="text-right tabular-nums">{p.cantidad}</td><td className="text-right tabular-nums">{usd(p.monto)}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

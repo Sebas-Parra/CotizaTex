@@ -1,0 +1,102 @@
+'use client';
+
+import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
+import { api, mensajeError } from '@/lib/api';
+import type { UsuarioCuenta } from '@/lib/tipos';
+
+/** RF-13: el administrador crea, desactiva y reactiva cuentas de encargado (se activan con enlace). */
+export default function Encargados() {
+  const [lista, setLista] = useState<UsuarioCuenta[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const cargar = useCallback(() => {
+    api<UsuarioCuenta[]>('auth/encargados').then(setLista).catch((e) => setError(mensajeError(e)));
+  }, []);
+  useEffect(cargar, [cargar]);
+
+  async function accion(fn: () => Promise<unknown>, mensaje: string) {
+    setError(null);
+    setAviso(null);
+    try {
+      await fn();
+      setAviso(mensaje);
+      cargar();
+    } catch (e) {
+      setError(mensajeError(e));
+    }
+  }
+
+  function crear(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const datos = Object.fromEntries(new FormData(form));
+    void accion(() => api('auth/encargados', { method: 'POST', json: datos }), `Cuenta creada. Enviamos el enlace de activación a ${datos.correo}.`).then(() => form.reset());
+  }
+
+  return (
+    <>
+      <Titulo titulo="Cuentas del encargado de producción" subtitulo="La cuenta queda inactiva hasta que el encargado define su contraseña con el enlace del correo." />
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <section className="space-y-3">
+          {error && <Alerta>{error}</Alerta>}
+          {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
+          {!lista && !error && <Cargando />}
+          {lista?.length === 0 && <Vacio>No hay encargados registrados.</Vacio>}
+          {lista?.map((u) => (
+            <article key={u.idUsuario} className="tarjeta flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-semibold">{u.nombres} {u.apellidos}</p>
+                <p className="text-sm text-cafe-medio">{u.correo} · @{u.nombreUsuario}</p>
+                <p className="mt-1 text-xs">
+                  {!u.correoVerificado ? (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-amber-900 ring-1 ring-amber-300">Pendiente de activación</span>
+                  ) : u.estadoActivo ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-900 ring-1 ring-emerald-300">Activa</span>
+                  ) : (
+                    <span className="rounded-full bg-stone-100 px-2 py-0.5 text-stone-700 ring-1 ring-stone-300">Desactivada</span>
+                  )}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {!u.correoVerificado && (
+                  <button className="btn-secundario" onClick={() => accion(() => api(`auth/encargados/${u.idUsuario}/reenviar-activacion`, { method: 'POST' }), 'Enlace reenviado.')}>
+                    Reenviar enlace
+                  </button>
+                )}
+                {u.correoVerificado && u.estadoActivo && (
+                  <button className="btn-peligro" onClick={() => accion(() => api(`auth/encargados/${u.idUsuario}/desactivar`, { method: 'PATCH' }), 'Cuenta desactivada.')}>
+                    Desactivar
+                  </button>
+                )}
+                {u.correoVerificado && !u.estadoActivo && (
+                  <button className="btn-primario" onClick={() => accion(() => api(`auth/encargados/${u.idUsuario}/reactivar`, { method: 'PATCH' }), 'Cuenta reactivada.')}>
+                    Reactivar
+                  </button>
+                )}
+              </div>
+            </article>
+          ))}
+        </section>
+        <form onSubmit={crear} className="tarjeta space-y-3 lg:self-start">
+          <h2>Nuevo encargado</h2>
+          {[
+            ['nombres', 'Nombres'],
+            ['apellidos', 'Apellidos'],
+            ['cedulaIdentidad', 'Cédula'],
+            ['telefono', 'Teléfono (opcional)'],
+            ['nombreUsuario', 'Nombre de usuario'],
+            ['correo', 'Correo'],
+          ].map(([n, t]) => (
+            <label key={n} className="block">
+              <span className="etiqueta">{t}</span>
+              <input name={n} type={n === 'correo' ? 'email' : 'text'} required={n !== 'telefono'} maxLength={n === 'cedulaIdentidad' ? 10 : undefined} className="campo" />
+            </label>
+          ))}
+          <button className="btn-primario w-full">Crear y enviar enlace</button>
+        </form>
+      </div>
+    </>
+  );
+}

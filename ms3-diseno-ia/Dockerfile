@@ -9,7 +9,9 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # ---- Etapa 2: ejecución ----
 FROM python:3.12-slim
 ENV PATH="/opt/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UPLOAD_DIR=/data/uploads
-RUN useradd --system --uid 1001 app && mkdir -p /data/uploads && chown -R app /data
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 1001 app && mkdir -p /data/uploads && chown -R app /data
 WORKDIR /app
 COPY --from=build /opt/venv /opt/venv
 COPY --chown=app alembic.ini ./
