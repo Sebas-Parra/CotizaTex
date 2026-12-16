@@ -21,6 +21,8 @@ campos y tablas agregados y el motivo.
 | `escala_descuento` | `estado` | boolean | RF-02 pide **desactivar** escalas. |
 | `pago` | tabla nueva: `id_pago`, `id_pedido`, `tipo` (`ANTICIPO` \| `SALDO`), `monto`, `medio` (`TRANSFERENCIA` \| `EFECTIVO`), `fecha` | — | Historial de pagos. `anticipo_pagado` y `saldo_pagado` se recalculan desde esta tabla (suma por tipo) en la misma transacción en la que se registra el pago. |
 
+| `auditoria` | tabla nueva: `id_auditoria`, `fecha`, `id_usuario`, `rol`, `accion`, `recurso`, `id_recurso`, `detalle` (jsonb) | — | Política de seguridad n.º 9 (taller de vulnerabilidades): acciones sensibles con fecha, hora y usuario responsable. |
+
 Restricciones agregadas: `cantidad ≥ 1`, `monto > 0`, `tipo` y `medio` con valores válidos y
 `cantidad_maxima ≥ cantidad_minima ≥ 1` en las escalas.
 
@@ -37,6 +39,7 @@ Restricciones agregadas: `cantidad ≥ 1`, `monto > 0`, `tipo` y `medio` con val
 | `diseno_prenda` | `id_zona` | integer | Un detalle puede tener diseño en frente, espalda y manga; sin la zona no se sabe dónde va cada diseño en la vista previa. |
 | `diseno_prenda` | `fecha_carga` | timestamptz | Orden e historial. |
 | `cupo_ia_pedido` | tabla nueva: `id_pedido`, `usados`, `en_curso`, `bloqueado_en` | — | RF-08: contador atómico de generaciones (máximo 5) con un `UPDATE … WHERE usados < 5 AND en_curso = false` y bloqueo de una generación a la vez por pedido. |
+| `cupo_ia_diario` | tabla nueva: `fecha` (PK), `usados` | — | RNF-08: máximo diario global de generaciones con IA (variable `IA_MAX_DIARIO`), con el mismo `UPDATE` condicional atómico. |
 
 Notas:
 - `resolucion_dpi` guarda los **ppp efectivos** al tamaño de impresión elegido (se recalcula al cambiar el tamaño).

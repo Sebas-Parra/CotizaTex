@@ -2,6 +2,7 @@ Prisma schema loaded from prisma/schema.prisma
 Datasource "db": PostgreSQL database "cotizatex_test", schema "cotizacion" at "localhost:5433"
 
 Applying migration `20261214000000_inicial`
+Applying migration `20261216000000_auditoria`
 
 Database reset successful
 
@@ -10,29 +11,32 @@ The following migration(s) have been applied:
 migrations/
   └─ 20261214000000_inicial/
     └─ migration.sql
+  └─ 20261216000000_auditoria/
+    └─ migration.sql
 
 PASS integracion test/integration/pedidos.int-spec.ts
   MS1 · integración HTTP + PostgreSQL
-    ✓ GET /health es público y verifica la BD (20 ms)
-    ✓ GET /catalogo devuelve los datos semilla (13 ms)
-    ✓ POST /calcular: caso obligatorio $218,50 ignorando precios del cliente (RN-01…RN-05) (11 ms)
-    ✓ cantidad inválida (0, decimal, texto) → 400 (9 ms)
-    ✓ FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado (139 ms)
-    ✓ RECHAZO: queda «Rechazada» y no admite anticipo ni producción (71 ms)
-    ✓ VENCIMIENTO: tarea diaria marca «Vencida» a los 15 días sin anticipo (87 ms)
-    ✓ anticipo después de la fecha de vencimiento → 422 (59 ms)
-    ✓ transiciones inválidas → 409 (15 ms)
+    ✓ GET /health es público y verifica la BD (32 ms)
+    ✓ GET /catalogo devuelve los datos semilla (15 ms)
+    ✓ POST /calcular: caso obligatorio $218,50 ignorando precios del cliente (RN-01…RN-05) (13 ms)
+    ✓ cantidad inválida (0, decimal, texto) → 400 (11 ms)
+    ✓ FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado (130 ms)
+    ✓ RECHAZO: queda «Rechazada» y no admite anticipo ni producción (55 ms)
+    ✓ VENCIMIENTO: tarea diaria marca «Vencida» a los 15 días sin anticipo (95 ms)
+    ✓ anticipo después de la fecha de vencimiento → 422 (91 ms)
+    ✓ transiciones inválidas → 409 (38 ms)
     ✓ catálogo (RF-02): crear, editar y desactivar prenda; escala solapada → 422 (17 ms)
-    ✓ reporte de ventas (RF-07) incluye los pedidos aprobados del periodo (6 ms)
+    ✓ reporte de ventas (RF-07) incluye los pedidos aprobados del periodo (4 ms)
+    ✓ bitácora (política n.º 9): registra quién y cuándo envía, paga y cambia precios; solo ADMIN la consulta (42 ms)
     seguridad
-      ✓ sin token → 401 (2 ms)
-      ✓ token firmado con otra clave, de otro emisor o expirado → 401 (5 ms)
-      ✓ rol incorrecto → 403 (34 ms)
-      ✓ un cliente no ve ni acepta pedidos ajenos → 403 (27 ms)
-      ✓ id con formato inválido → 400 y pedido inexistente → 404 (3 ms)
+      ✓ sin token → 401 (4 ms)
+      ✓ token firmado con otra clave, de otro emisor o expirado → 401 (7 ms)
+      ✓ rol incorrecto → 403 (55 ms)
+      ✓ un cliente no ve ni acepta pedidos ajenos → 403 (31 ms)
+      ✓ id con formato inválido → 400 y pedido inexistente → 404 (4 ms)
 
 Test Suites: 1 passed, 1 total
-Tests:       16 passed, 16 total
+Tests:       17 passed, 17 total
 Snapshots:   0 total
-Time:        1.301 s, estimated 2 s
+Time:        1.482 s, estimated 2 s
 Ran all test suites.

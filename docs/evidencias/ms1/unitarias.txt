@@ -1,120 +1,116 @@
+PASS unitarias test/unit/application/auditoria.spec.ts
+  AuditoriaInterceptor
+    ✓ AUD-01 · registra usuario, rol, recurso (id de la respuesta) y datos enviados (3 ms)
+    ✓ AUD-02 · sin id en la respuesta usa el :id de la ruta (1 ms)
+    ✓ AUD-03 · no registra endpoints sin @Auditar
+    ✓ AUD-04 · si la acción falla no registra y propaga el error (6 ms)
+    ✓ AUD-05 · un fallo de la bitácora no cambia la respuesta al usuario
+    ✓ AUD-06 · resumir: vacío → null y cuerpos grandes se recortan (1 ms)
+
+PASS unitarias test/unit/domain/pedido.spec.ts
+  Agregado Pedido
+    ✓ se crea en «Borrador» con los totales calculados (2 ms)
+    ✓ solo se editan los detalles en «Borrador» (7 ms)
+    ✓ reconstruir y toProps conservan el estado (1 ms)
+    RN-06 validez de 15 días desde fecha_envio
+      ✓ al enviar fija fecha_envio y fecha_vencimiento = +15 días
+      ✓ no está vencida el día 15 y sí después (1 ms)
+      ✓ no se puede enviar un borrador sin pasar por revisión (1 ms)
+      ✓ no se acepta una cotización vencida (1 ms)
+    RN-07 rechazo
+      ✓ el rechazo deja «Rechazada» y no puede pasar a producción (1 ms)
+      ✓ no se rechaza una cotización ya aceptada
+    RN-08 aprobación con anticipo ≥ 50 % antes del vencimiento
+      ✓ anticipo exacto del 50 % ($109,25) aprueba el pedido (1 ms)
+      ✓ ANTICIPO MENOR AL 50 %: se registra pero el pedido sigue «Aceptada»
+      ✓ anticipos parciales se acumulan hasta aprobar
+      ✓ rechaza anticipo registrado después de fecha_vencimiento
+      ✓ el anticipo solo aplica sobre una cotización aceptada
+      ✓ el anticipo no puede superar el total (1 ms)
+      ✓ monto inválido 0 → ValidacionError
+      ✓ monto inválido -5 → ValidacionError (1 ms)
+      ✓ monto inválido 10.555 → ValidacionError
+      ✓ tipo y medio de pago deben ser válidos (1 ms)
+    RN-09 saldo y entrega
+      ✓ saldo = total − anticipo − saldo pagado; solo se entrega con saldo 0 (1 ms)
+      ✓ el saldo no puede superar lo pendiente
+      ✓ no se registra saldo antes de la aprobación
+    RN-10 producción
+      ✓ no se salta estados de producción
+      ✓ solo acepta estados de producción como destino
+    RF-14 vencimiento automático
+      ✓ VENCIMIENTO: una cotización enviada sin anticipo vence pasados 15 días (1 ms)
+      ✓ una cotización aceptada con anticipo insuficiente también vence
+      ✓ un pedido aprobado o en borrador no vence
+
 PASS unitarias test/unit/application/casos-de-uso.spec.ts
   Casos de uso de cotización (application)
-    ✓ CalcularCotizacion usa solo el catálogo activo y devuelve $218,50 (11 ms)
-    ✓ CrearPedido guarda en Borrador con precios del servidor aunque el cliente los altere (1 ms)
-    ✓ CrearPedido con cantidad inválida lanza ValidacionError y no guarda nada (1 ms)
-    ✓ ActualizarPedido recalcula, solo el dueño y solo en Borrador (4 ms)
-    ✓ ConsultarPedidos: el cliente ve solo los suyos; el personal ve todos (5 ms)
+    ✓ CalcularCotizacion usa solo el catálogo activo y devuelve $218,50 (8 ms)
+    ✓ CrearPedido guarda en Borrador con precios del servidor aunque el cliente los altere
+    ✓ CrearPedido con cantidad inválida lanza ValidacionError y no guarda nada
+    ✓ ActualizarPedido recalcula, solo el dueño y solo en Borrador (3 ms)
+    ✓ ConsultarPedidos: el cliente ve solo los suyos; el personal ve todos (1 ms)
     ✓ EnviarCotizacion genera el PDF y notifica al cliente (RF-06, RF-10) (1 ms)
-    ✓ EnviarCotizacion de un borrador es transición inválida y no notifica (2 ms)
+    ✓ EnviarCotizacion de un borrador es transición inválida y no notifica (3 ms)
     ✓ flujo completo: aceptar → anticipo → producción → listo → saldo → entregado (1 ms)
     ✓ anticipo menor al 50 % no aprueba
     ✓ rechazo: solo el dueño, queda «Rechazada» y no acepta pagos (1 ms)
-    ✓ solicitar revisión: solo el dueño (1 ms)
+    ✓ solicitar revisión: solo el dueño
     ✓ VencerCotizaciones marca «Vencida» y notifica solo las expiradas (RF-14)
-    ✓ aceptar después del vencimiento lanza conflicto (1 ms)
+    ✓ aceptar después del vencimiento lanza conflicto
     ✓ GenerarReporteVentas valida fechas y agrega ventas (1 ms)
     ✓ ObtenerPdfCotizacion respeta el acceso (1 ms)
     ✓ usa el repositorio a través del puerto (mock de jest)
 
-PASS unitarias test/unit/domain/catalogo-reporte.spec.ts
-  Reglas del catálogo (RF-02)
-    ✓ valida nombres (5 ms)
-    ✓ precio base > 0 con 2 decimales (1 ms)
-    ✓ recargo ≥ 0 (1 ms)
-    ✓ valida escalas (1 ms)
-    ✓ detecta solapamiento de rangos
-    ✓ utilidades de dinero (1 ms)
-  Reporte de ventas (RF-07)
-    ✓ agrega solo pedidos vendidos (1 ms)
-    ✓ agrupa varios pedidos del mismo día
-    ✓ reporte vacío (1 ms)
+PASS unitarias test/unit/application/gestionar-catalogo.spec.ts
+  GestionarCatalogo (RF-02)
+    ✓ lista catálogo completo o solo activos (1 ms)
+    ✓ crea, edita y desactiva prendas (6 ms)
+    ✓ crea, edita y desactiva zonas (1 ms)
+    ✓ crea escalas sin solapamientos y permite desactivarlas (1 ms)
 
 PASS unitarias test/unit/domain/estado-pedido.spec.ts
   RN-10 transiciones de estado del pedido
     ✓ Borrador → Por revisar es válida
-    ✓ Por revisar → Enviada es válida
+    ✓ Por revisar → Enviada es válida (1 ms)
     ✓ Enviada → Aceptada es válida
     ✓ Enviada → Rechazada es válida
     ✓ Enviada → Vencida es válida
     ✓ Aceptada → Aprobado es válida
     ✓ Aceptada → Vencida es válida
     ✓ Aprobado → En producción es válida
-    ✓ En producción → Listo es válida (1 ms)
-    ✓ Listo → Entregado es válida
-    ✓ cualquier otra combinación lanza ConflictoEstadoError (409) (14 ms)
-    ✓ ejemplo inválido: Borrador → Enviada (1 ms)
-    ✓ ejemplo inválido: Enviada → Aprobado
+    ✓ En producción → Listo es válida
+    ✓ Listo → Entregado es válida (1 ms)
+    ✓ cualquier otra combinación lanza ConflictoEstadoError (409) (15 ms)
+    ✓ ejemplo inválido: Borrador → Enviada
+    ✓ ejemplo inválido: Enviada → Aprobado (1 ms)
     ✓ ejemplo inválido: Rechazada → En producción
     ✓ ejemplo inválido: Aprobado → Entregado
-    ✓ ejemplo inválido: Entregado → Borrador
+    ✓ ejemplo inválido: Entregado → Borrador (1 ms)
     ✓ los estados finales no tienen salida
-    ✓ id_estado corresponde al orden sembrado y es reversible
-    ✓ reconoce nombres de estado válidos (1 ms)
-
-PASS unitarias test/unit/application/gestionar-catalogo.spec.ts
-  GestionarCatalogo (RF-02)
-    ✓ lista catálogo completo o solo activos
-    ✓ crea, edita y desactiva prendas (6 ms)
-    ✓ crea, edita y desactiva zonas (1 ms)
-    ✓ crea escalas sin solapamientos y permite desactivarlas (1 ms)
-
-PASS unitarias test/unit/domain/pedido.spec.ts
-  Agregado Pedido
-    ✓ se crea en «Borrador» con los totales calculados (1 ms)
-    ✓ solo se editan los detalles en «Borrador» (7 ms)
-    ✓ reconstruir y toProps conservan el estado
-    RN-06 validez de 15 días desde fecha_envio
-      ✓ al enviar fija fecha_envio y fecha_vencimiento = +15 días (1 ms)
-      ✓ no está vencida el día 15 y sí después
-      ✓ no se puede enviar un borrador sin pasar por revisión (1 ms)
-      ✓ no se acepta una cotización vencida (1 ms)
-    RN-07 rechazo
-      ✓ el rechazo deja «Rechazada» y no puede pasar a producción
-      ✓ no se rechaza una cotización ya aceptada (1 ms)
-    RN-08 aprobación con anticipo ≥ 50 % antes del vencimiento
-      ✓ anticipo exacto del 50 % ($109,25) aprueba el pedido
-      ✓ ANTICIPO MENOR AL 50 %: se registra pero el pedido sigue «Aceptada»
-      ✓ anticipos parciales se acumulan hasta aprobar (1 ms)
-      ✓ rechaza anticipo registrado después de fecha_vencimiento
-      ✓ el anticipo solo aplica sobre una cotización aceptada
-      ✓ el anticipo no puede superar el total (1 ms)
-      ✓ monto inválido 0 → ValidacionError
-      ✓ monto inválido -5 → ValidacionError
-      ✓ monto inválido 10.555 → ValidacionError (1 ms)
-      ✓ tipo y medio de pago deben ser válidos
-    RN-09 saldo y entrega
-      ✓ saldo = total − anticipo − saldo pagado; solo se entrega con saldo 0 (1 ms)
-      ✓ el saldo no puede superar lo pendiente (1 ms)
-      ✓ no se registra saldo antes de la aprobación
-    RN-10 producción
-      ✓ no se salta estados de producción (1 ms)
-      ✓ solo acepta estados de producción como destino
-    RF-14 vencimiento automático
-      ✓ VENCIMIENTO: una cotización enviada sin anticipo vence pasados 15 días
-      ✓ una cotización aceptada con anticipo insuficiente también vence (1 ms)
-      ✓ un pedido aprobado o en borrador no vence
+    ✓ id_estado corresponde al orden sembrado y es reversible (1 ms)
+    ✓ reconoce nombres de estado válidos
 
 PASS unitarias test/unit/domain/calculadora-cotizacion.spec.ts
   Calculadora de cotización (RF-01)
     RN-01 precio unitario = precio base + recargos de zonas
-      ✓ cuello redondo con frente y espalda cuesta $8,00 (1 ms)
+      ✓ cuello redondo con frente y espalda cuesta $8,00
       ✓ polo con las tres zonas cuesta $11,70
       ✓ solo frente no tiene recargo
     RN-02 subtotal = Σ precio unitario × cantidad
-      ✓ suma las líneas de varias prendas (1 ms)
+      ✓ suma las líneas de varias prendas
     RN-03 descuento por escala según cantidad total
-      ✓ 1 prendas → 0 %
+      ✓ 1 prendas → 0 % (1 ms)
       ✓ 19 prendas → 0 %
-      ✓ 20 prendas → 5 % (1 ms)
+      ✓ 20 prendas → 5 %
       ✓ 9999 prendas → 5 %
       ✓ sin escala aplicable el descuento es 0
       ✓ ignora escalas desactivadas
-      ✓ 19 prendas no tienen descuento y 20 sí (frontera)
+      ✓ 19 prendas no tienen descuento y 20 sí (frontera) (1 ms)
     RN-04 IVA 15 % sobre (subtotal − descuento) y redondeo a 2 decimales
-      ✓ CASO OBLIGATORIO: 25 cuello redondo frente+espalda → $218,50 (1 ms)
+      ✓ CASO OBLIGATORIO: 25 cuello redondo frente+espalda → $218,50
       ✓ redondea HALF_UP sin errores de coma flotante
-      ✓ total = subtotal − descuento + IVA (1 ms)
+      ✓ total = subtotal − descuento + IVA
     RN-05 el cliente solo envía prenda, color, zonas, tallas y cantidades
       ✓ PRECIOS ALTERADOS: ignora precios y totales enviados por el cliente
       ✓ CANTIDAD INVÁLIDA 0 → ValidacionError (400) (6 ms)
@@ -125,11 +121,24 @@ PASS unitarias test/unit/domain/calculadora-cotizacion.spec.ts
       ✓ CANTIDAD INVÁLIDA null → ValidacionError (400) (1 ms)
       ✓ rechaza cantidades por encima del máximo
       ✓ exige al menos una línea
-      ✓ exige al menos una zona
-      ✓ exige color y talla (1 ms)
-      ✓ no cobra dos veces una zona repetida
-      ✓ rechaza prendas inexistentes o desactivadas (1 ms)
-      ✓ rechaza zonas inexistentes o desactivadas
+      ✓ exige al menos una zona (1 ms)
+      ✓ exige color y talla
+      ✓ no cobra dos veces una zona repetida (1 ms)
+      ✓ rechaza prendas inexistentes o desactivadas
+      ✓ rechaza zonas inexistentes o desactivadas (1 ms)
+
+PASS unitarias test/unit/domain/catalogo-reporte.spec.ts
+  Reglas del catálogo (RF-02)
+    ✓ valida nombres (4 ms)
+    ✓ precio base > 0 con 2 decimales
+    ✓ recargo ≥ 0 (1 ms)
+    ✓ valida escalas (1 ms)
+    ✓ detecta solapamiento de rangos
+    ✓ utilidades de dinero
+  Reporte de ventas (RF-07)
+    ✓ agrega solo pedidos vendidos (1 ms)
+    ✓ agrupa varios pedidos del mismo día
+    ✓ reporte vacío
 
 ----------------------------------|---------|----------|---------|---------|-------------------
 File                              | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
@@ -161,8 +170,8 @@ Branches     : 99.09% ( 110/111 )
 Functions    : 98.34% ( 119/121 )
 Lines        : 99.51% ( 409/411 )
 ================================================================================
-Test Suites: 6 passed, 6 total
-Tests:       103 passed, 103 total
+Test Suites: 7 passed, 7 total
+Tests:       109 passed, 109 total
 Snapshots:   0 total
-Time:        0.601 s, estimated 1 s
+Time:        0.739 s, estimated 1 s
 Ran all test suites.
