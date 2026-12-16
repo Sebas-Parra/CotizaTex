@@ -120,6 +120,7 @@ services:
       CF_ACCOUNT_ID: ${CF_ACCOUNT_ID:-}
       CF_API_TOKEN: ${CF_API_TOKEN:-}
       IA_TIMEOUT_SEGUNDOS: ${IA_TIMEOUT_SEGUNDOS:-30}
+      IA_MAX_DIARIO: ${IA_MAX_DIARIO:-100}
     volumes:
       - ms3_uploads:/data/uploads
     ports:

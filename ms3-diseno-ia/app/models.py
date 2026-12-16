@@ -1,10 +1,10 @@
 """Esquema diseno del Microservicio 3. Nombres según el diagrama E-R del proyecto."""
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, Integer, Numeric, String, Text, Uuid
+from sqlalchemy import Boolean, Date, DateTime, Integer, Numeric, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -53,3 +53,12 @@ class CupoIAPedido(Base):
     usados: Mapped[int] = mapped_column(Integer, default=0)
     en_curso: Mapped[bool] = mapped_column(Boolean, default=False)
     bloqueado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CupoIADiario(Base):
+    """(nuevo) RNF-08: contador atómico de generaciones con IA por día (hora de Ecuador) para todo el sistema."""
+
+    __tablename__ = "cupo_ia_diario"
+
+    fecha: Mapped[date] = mapped_column(Date, primary_key=True)
+    usados: Mapped[int] = mapped_column(Integer, default=0)
