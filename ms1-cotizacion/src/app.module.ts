@@ -2,6 +2,7 @@ import { Module, Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TOKENS } from './application/ports';
+import { ConsultarAuditoria } from './application/use-cases/consultar-auditoria.use-case';
 import { ConsultarPedidos } from './application/use-cases/consultar-pedidos.use-case';
 import { ActualizarPedido, CalcularCotizacion, CrearPedido } from './application/use-cases/cotizar.use-cases';
 import {
@@ -74,6 +75,7 @@ function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Pr
     casoDeUso(VencerCotizaciones, [PED, NOT, REL]),
     casoDeUso(GenerarReporteVentas, [PED]),
     casoDeUso(GestionarCatalogo, [CAT]),
+    casoDeUso(ConsultarAuditoria, [TOKENS.Bitacora]),
     VencimientoJob,
   ],
 })

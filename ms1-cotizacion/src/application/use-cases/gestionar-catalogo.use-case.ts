@@ -9,10 +9,15 @@ import {
   ZonaImpresion,
 } from '../../domain/catalogo';
 import { ConflictoEstadoError, NoEncontradoError, ReglaNegocioError } from '../../domain/errores';
-import { CatalogoRepositorio, DatosEscala, DatosPrenda, DatosZona } from '../ports';
+import { CatalogoRepositorio, DatosEscala, DatosPrenda, DatosZona, ROLES } from '../ports';
 
 export class GestionarCatalogo {
   constructor(private readonly repo: CatalogoRepositorio) {}
+
+  catalogoParaUsuario(roles: string[], todos?: string) {
+    const incluirInactivos = todos === 'true' && roles.includes(ROLES.ADMIN);
+    return this.catalogo(!incluirInactivos);
+  }
 
   async catalogo(soloActivos: boolean) {
     const [prendas, zonas, escalas] = await Promise.all([

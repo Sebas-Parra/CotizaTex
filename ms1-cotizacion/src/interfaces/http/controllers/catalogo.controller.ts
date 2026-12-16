@@ -20,8 +20,7 @@ export class CatalogoController {
   @ApiQuery({ name: 'todos', required: false, description: 'ADMIN: incluir elementos desactivados' })
   @ApiOperation({ summary: 'Prendas, zonas y escalas (activas por defecto)' })
   async catalogo(@Usuario() u: UsuarioActual, @Query('todos') todos?: string) {
-    const incluirInactivos = todos === 'true' && u.roles.includes(ROLES.ADMIN);
-    const c = await this.uc.catalogo(!incluirInactivos);
+    const c = await this.uc.catalogoParaUsuario(u.roles, todos);
     return { prendas: c.prendas.map(prendaJson), zonas: c.zonas.map(zonaJson), escalas: c.escalas.map(escalaJson) };
   }
 
