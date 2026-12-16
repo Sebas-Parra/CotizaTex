@@ -6,12 +6,10 @@ import { Pago, Pedido } from '../../domain/pedido';
 export const ROLES = { CLIENTE: 'CLIENTE', ADMIN: 'ADMIN', PRODUCCION: 'PRODUCCION' } as const;
 export type Rol = (typeof ROLES)[keyof typeof ROLES];
 
-/** Usuario autenticado según los claims del JWT emitido por MS2. */
 export interface UsuarioActual {
   id: string;
   email: string;
   roles: string[];
-  /** JWT original, para reenviarlo a otro microservicio en nombre del usuario. */
   token?: string;
 }
 
@@ -24,7 +22,6 @@ export interface FiltroPedidos {
 
 export interface PedidoRepositorio {
   crear(pedido: Pedido): Promise<Pedido>;
-  /** Persiste el estado del agregado. Si se indica, reemplaza detalles y/o agrega el pago nuevo. */
   guardar(pedido: Pedido, opciones?: { reemplazarDetalles?: boolean; pagoNuevo?: Pago }): Promise<Pedido>;
   obtenerPorId(idPedido: string): Promise<Pedido | null>;
   listar(filtro: FiltroPedidos): Promise<Pedido[]>;
@@ -64,15 +61,10 @@ export interface CatalogoRepositorio {
   existeNombreZona(nombre: string, excluirId?: number): Promise<boolean>;
 }
 
-/**
- * Diagrama de estados (Borrador → Por revisar): el pedido debe tener un Diseño_Prenda validado.
- * Lo consulta en MS3 con el token del usuario; lanza ServicioNoDisponibleError si MS3 no responde.
- */
 export interface VerificadorDisenos {
   tieneDisenos(idPedido: string, token: string): Promise<boolean>;
 }
 
-/** Correos al cliente (RF-06, RF-10). Las implementaciones no deben lanzar errores. */
 export interface Notificador {
   cotizacionEnviada(pedido: Pedido, pdf: Buffer): Promise<void>;
   cotizacionVencida(pedido: Pedido): Promise<void>;
@@ -87,10 +79,8 @@ export interface Reloj {
   ahora(): Date;
 }
 
-/** Política de seguridad n.º 9: acciones sensibles con fecha, hora y usuario responsable. */
 export interface EventoAuditoria {
   accion: string;
-  /** null cuando la acción la ejecuta el sistema (tarea programada). */
   idUsuario: string | null;
   rol: string;
   recurso: string;
@@ -110,7 +100,6 @@ export interface FiltroAuditoria {
 }
 
 export interface Bitacora {
-  /** No debe lanzar errores: un fallo de auditoría no deshace la acción del usuario. */
   registrar(evento: EventoAuditoria): Promise<void>;
   listar(filtro: FiltroAuditoria): Promise<RegistroAuditoria[]>;
 }

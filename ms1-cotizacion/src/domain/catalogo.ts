@@ -61,7 +61,6 @@ export function validarEscala(e: Pick<EscalaDescuento, 'cantidadMinima' | 'canti
   }
 }
 
-/** Dos escalas activas no pueden cubrir la misma cantidad. */
 export function escalasSeSolapan(
   a: Pick<EscalaDescuento, 'cantidadMinima' | 'cantidadMaxima'>,
   b: Pick<EscalaDescuento, 'cantidadMinima' | 'cantidadMaxima'>,

@@ -4,7 +4,6 @@ import { lastValueFrom, of, throwError } from 'rxjs';
 import { Bitacora } from '../../../src/application/ports';
 import { Auditar, AuditoriaInterceptor, resumir } from '../../../src/interfaces/http/auditoria.interceptor';
 
-/** Política de seguridad n.º 9: bitácora de acciones sensibles. */
 describe('AuditoriaInterceptor', () => {
   class Controlador {
     @Auditar('PAGO_REGISTRADO', 'pedido')

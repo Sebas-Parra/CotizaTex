@@ -2,7 +2,6 @@ import { usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 import { Dato } from './ui';
 
-/** Detalle de líneas y totales calculados por MS1. */
 export function ResumenPedido({ pedido }: { pedido: Pedido }) {
   return (
     <div className="space-y-4">

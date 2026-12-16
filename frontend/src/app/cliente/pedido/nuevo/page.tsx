@@ -8,7 +8,6 @@ import { api, mensajeError, usd } from '@/lib/api';
 import { COLORES, hexDeColor, TALLAS } from '@/lib/prenda';
 import type { Catalogo, Cotizacion, LineaPedido, Pedido } from '@/lib/tipos';
 
-/** Arma tu pedido: el total se pide al servidor (MS1) cada vez que cambia algo; nunca se calcula aquí. */
 export default function ArmaTuPedido() {
   const router = useRouter();
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null);
@@ -44,7 +43,6 @@ export default function ArmaTuPedido() {
   const cantidadesValidas = Object.values(cantidades).every((n) => Number.isInteger(n) && n >= 0);
   const listo = lineas.length > 0 && zonas.length > 0 && cantidadesValidas;
 
-  // Total en vivo calculado por el servidor (con retardo para no saturar)
   useEffect(() => {
     if (!listo) {
       setCotizacion(null);

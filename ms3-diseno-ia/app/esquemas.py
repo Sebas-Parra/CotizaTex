@@ -9,7 +9,6 @@ from app.models import DisenoPrenda, GeneracionIA
 
 API = "/api/diseno"
 
-
 class DisenoOut(BaseModel):
     id_diseno: uuid.UUID
     id_pedido: uuid.UUID
@@ -29,20 +28,16 @@ class DisenoOut(BaseModel):
     advertencia: str | None = None
     fecha_carga: datetime
 
-
 class ConfiguracionIn(BaseModel):
-    """RF-03: posición (en % del área de impresión) y tamaño (10–30 cm)."""
 
     id_zona: int | None = None
     coordenada_x: Annotated[float, Field(ge=0, le=100)]
     coordenada_y: Annotated[float, Field(ge=0, le=100)]
     ancho_impresion_cm: Annotated[float, Field(ge=10, le=30)]
 
-
 class GeneracionIn(BaseModel):
     id_pedido: uuid.UUID
     prompt: Annotated[str, Field(min_length=3, max_length=500)]
-
 
 class GeneracionOut(BaseModel):
     id_generacion: uuid.UUID
@@ -52,7 +47,6 @@ class GeneracionOut(BaseModel):
     fecha_generacion: datetime
     url_resultado: str | None
 
-
 class CupoOut(BaseModel):
     id_pedido: uuid.UUID
     limite: int
@@ -60,12 +54,10 @@ class CupoOut(BaseModel):
     restantes: int
     generaciones: list[GeneracionOut]
 
-
 class UsarGeneracionIn(BaseModel):
     id_detalle: uuid.UUID
     id_zona: int
     ancho_impresion_cm: Annotated[float, Field(ge=10, le=30)] = 10
-
 
 def generacion_out(g: GeneracionIA) -> GeneracionOut:
     return GeneracionOut(
@@ -76,7 +68,6 @@ def generacion_out(g: GeneracionIA) -> GeneracionOut:
         fecha_generacion=g.fecha_generacion,
         url_resultado=f"{API}/ia/generaciones/{g.id_generacion}/imagen" if g.url_resultado else None,
     )
-
 
 def diseno_out(d: DisenoPrenda, calidad: CalidadPpp, ancho_max: float) -> DisenoOut:
     advertencia = None

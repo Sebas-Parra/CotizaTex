@@ -5,7 +5,6 @@ import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, mensajeError } from '@/lib/api';
 import type { UsuarioCuenta } from '@/lib/tipos';
 
-/** RF-13: el administrador crea, desactiva y reactiva cuentas de encargado (se activan con enlace). */
 export default function Encargados() {
   const [lista, setLista] = useState<UsuarioCuenta[] | null>(null);
   const [error, setError] = useState<string | null>(null);

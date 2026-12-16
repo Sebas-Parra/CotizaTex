@@ -5,7 +5,6 @@ import { transicionesDesde } from '../../domain/estado-pedido';
 import { Pedido } from '../../domain/pedido';
 import { ReporteVentas } from '../../domain/reporte-ventas';
 
-/** Los importes se calculan con decimal y se exponen como número con 2 decimales. */
 const n = (d: Dinero) => Number(d.toFixed(2));
 
 export function cotizacionJson(r: ResultadoCotizacion) {

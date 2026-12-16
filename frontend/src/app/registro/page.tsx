@@ -5,7 +5,6 @@ import { FormEvent, useState } from 'react';
 import { Alerta } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 
-/** Validación de cédula ecuatoriana en el cliente (MS2 vuelve a validarla). */
 function cedulaValida(c: string): boolean {
   if (!/^\d{10}$/.test(c)) return false;
   const prov = Number(c.slice(0, 2));

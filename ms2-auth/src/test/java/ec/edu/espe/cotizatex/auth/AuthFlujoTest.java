@@ -76,7 +76,6 @@ class AuthFlujoTest {
 
         String token = tokenDe("ana@correo.com", TipoToken.VERIFICACION);
         mvc.perform(get("/verificar").param("token", token)).andExpect(status().isOk());
-        // El token es de un solo uso
         mvc.perform(get("/verificar").param("token", token)).andExpect(status().isGone());
 
         JsonNode ok = login("ana@correo.com", "Segura123", 200);

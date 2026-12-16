@@ -9,7 +9,6 @@ const prenda = (p: PrendaDb): Prenda => ({ ...p, precioBase: dinero(p.precioBase
 const zona = (z: ZonaDb): ZonaImpresion => ({ ...z, recargoPrecio: dinero(z.recargoPrecio.toString()) });
 const escala = (e: EscalaDb): EscalaDescuento => ({ ...e, porcentaje: dinero(e.porcentaje.toString()) });
 
-/** Convierte los Decimal del dominio en string para Prisma, manteniendo el resto. */
 function aDb<T extends object>(datos: T): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(datos)

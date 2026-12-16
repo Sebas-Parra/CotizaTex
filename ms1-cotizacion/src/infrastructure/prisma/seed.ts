@@ -1,4 +1,3 @@
-/* Datos semilla idempotentes del esquema cotizacion. Se ejecuta al arrancar el contenedor. */
 import { PrismaClient } from '@prisma/client';
 import { ESTADOS } from '../../domain/estado-pedido';
 

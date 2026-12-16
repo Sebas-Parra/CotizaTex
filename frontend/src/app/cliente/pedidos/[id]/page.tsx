@@ -10,7 +10,6 @@ import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
 const LINEA: EstadoPedido[] = ['Borrador', 'Por revisar', 'Enviada', 'Aceptada', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
 
-/** Detalle del pedido y Cotización: el cliente la acepta o la rechaza (RF-05). */
 export default function DetallePedido({ params }: { params: { id: string } }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -3,7 +3,6 @@ import { CERO, Dinero, dinero, redondear, tieneMaxDosDecimales } from './dinero'
 import { ConflictoEstadoError, ReglaNegocioError, ValidacionError } from './errores';
 import { EstadoPedido, NombreEstado, validarTransicion } from './estado-pedido';
 
-/** RN-06: la cotización es válida 15 días desde fecha_envio. */
 export const DIAS_VALIDEZ = 15;
 const MS_POR_DIA = 24 * 60 * 60 * 1000;
 
@@ -41,17 +40,14 @@ export interface PedidoProps {
   pagos: Pago[];
 }
 
-/** Estados de producción que puede fijar el encargado (RF-05). */
 export const ESTADOS_PRODUCCION: readonly NombreEstado[] = [
   EstadoPedido.EN_PRODUCCION,
   EstadoPedido.LISTO,
   EstadoPedido.ENTREGADO,
 ];
 
-/** Estados en los que una cotización puede vencer por falta de anticipo (RF-14). */
 const ESTADOS_VENCIBLES: readonly NombreEstado[] = [EstadoPedido.ENVIADA, EstadoPedido.ACEPTADA];
 
-/** Agregado raíz del pedido/cotización. Contiene todas las reglas RN-05 a RN-10. */
 export class Pedido {
   private constructor(private props: PedidoProps) {}
 
@@ -77,7 +73,6 @@ export class Pedido {
     return new Pedido({ ...props, detalles: [...props.detalles], pagos: [...props.pagos] });
   }
 
-  // ---------- lectura ----------
   get idPedido(): string | undefined {
     return this.props.idPedido;
   }
@@ -124,12 +119,10 @@ export class Pedido {
     return this.props.detalles.reduce((acc, d) => acc + d.cantidad, 0);
   }
 
-  /** RN-08: anticipo mínimo = 50 % del total. */
   get anticipoMinimo(): Dinero {
     return calcularAnticipoMinimo(this.props.total);
   }
 
-  /** RN-09: saldo = total − anticipo_pagado − saldo_pagado. */
   get saldoPendiente(): Dinero {
     return redondear(this.props.total.minus(this.props.anticipoPagado).minus(this.props.saldoPagado));
   }
@@ -138,14 +131,10 @@ export class Pedido {
     return this.props.idCliente === idUsuario;
   }
 
-  /** RN-06: vencida si ya pasó fecha_vencimiento. */
   estaVencidaA(ahora: Date): boolean {
     return this.props.fechaVencimiento !== null && ahora.getTime() > this.props.fechaVencimiento.getTime();
   }
 
-  // ---------- comportamiento ----------
-
-  /** El cliente solo puede modificar el pedido mientras está en Borrador. */
   reemplazarDetalles(cotizacion: ResultadoCotizacion): void {
     if (this.props.estado !== EstadoPedido.BORRADOR) {
       throw new ConflictoEstadoError('Solo se puede modificar un pedido en estado «Borrador»');
@@ -161,7 +150,6 @@ export class Pedido {
     this.transicionar(EstadoPedido.POR_REVISAR);
   }
 
-  /** RN-06: al enviar se fija fecha_envio y fecha_vencimiento = fecha_envio + 15 días. */
   enviar(ahora: Date): void {
     this.transicionar(EstadoPedido.ENVIADA);
     this.props.fechaEnvio = ahora;
@@ -176,15 +164,10 @@ export class Pedido {
     this.props.estado = EstadoPedido.ACEPTADA;
   }
 
-  /** RN-07: el rechazo deja el pedido en «Rechazada» y nunca pasa a producción. */
   rechazar(): void {
     this.transicionar(EstadoPedido.RECHAZADA);
   }
 
-  /**
-   * RN-08 y RN-09. Registra un pago y, si el anticipo acumulado alcanza el 50 %
-   * antes de fecha_vencimiento, aprueba el pedido.
-   */
   registrarPago(tipo: TipoPago, montoEntrada: Dinero, medio: MedioPago, ahora: Date): Pago {
     const monto = dinero(montoEntrada);
     if (!TIPOS_PAGO.includes(tipo)) throw new ValidacionError('Tipo de pago inválido');
@@ -209,7 +192,6 @@ export class Pedido {
     return pago;
   }
 
-  /** RF-05: avance en producción. RN-09: solo se entrega con saldo 0. */
   cambiarEstadoProduccion(destino: NombreEstado): void {
     if (!ESTADOS_PRODUCCION.includes(destino)) {
       throw new ValidacionError(`Estado de producción inválido: ${destino}`);
@@ -221,7 +203,6 @@ export class Pedido {
     this.props.estado = destino;
   }
 
-  /** RF-14: marca «Vencida» la cotización sin anticipo suficiente pasada su vigencia. */
   vencerSiCorresponde(ahora: Date): boolean {
     if (!ESTADOS_VENCIBLES.includes(this.props.estado) || !this.estaVencidaA(ahora)) {
       return false;
@@ -229,8 +210,6 @@ export class Pedido {
     this.transicionar(EstadoPedido.VENCIDA);
     return true;
   }
-
-  // ---------- privados ----------
 
   private validarAnticipo(monto: Dinero, ahora: Date): void {
     if (this.props.estado !== EstadoPedido.ACEPTADA) {

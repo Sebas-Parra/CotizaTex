@@ -1,4 +1,3 @@
-/** Geometría de la vista previa 2D: la camiseta mide ~50 cm de ancho (280 unidades SVG). */
 export const UNIDADES_POR_CM = 5.6;
 
 export type Vista = 'Frente' | 'Espalda' | 'Manga';
@@ -10,7 +9,6 @@ export interface Area {
   h: number;
 }
 
-/** Áreas de impresión en unidades SVG por zona (Frente/Espalda 30×40 cm, Manga ≈ 11×11 cm). */
 export const AREAS: Record<Vista, Area> = {
   Frente: { x: 166, y: 120, w: 168, h: 224 },
   Espalda: { x: 166, y: 110, w: 168, h: 224 },

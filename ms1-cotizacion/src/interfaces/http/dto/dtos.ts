@@ -20,10 +20,6 @@ import {
 } from 'class-validator';
 import { ESTADOS_PRODUCCION, MEDIOS_PAGO, TIPOS_PAGO } from '../../../domain/pedido';
 
-/**
- * RN-05: el cliente solo envía prenda, color, talla, cantidad y zonas.
- * El ValidationPipe (whitelist) descarta cualquier precio o total adicional.
- */
 export class LineaPedidoDto {
   @ApiProperty({ example: 1 }) @IsInt() @Min(1) idPrenda: number;
   @ApiProperty({ example: 'Blanco' }) @IsString() @IsNotEmpty() @MaxLength(30) color: string;
@@ -51,7 +47,6 @@ export class PedidoDto {
   detalles: LineaPedidoDto[];
 }
 
-/** Monto positivo con máximo 2 decimales (validator.js, sin expresiones regulares propias). */
 const MONTO = { decimal_digits: '0,2', force_decimal: false } as const;
 const montoATexto = ({ value }: { value: unknown }) => (typeof value === 'number' ? String(value) : value);
 

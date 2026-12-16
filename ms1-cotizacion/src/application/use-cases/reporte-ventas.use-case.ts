@@ -2,7 +2,6 @@ import { ValidacionError } from '../../domain/errores';
 import { construirReporteVentas, ESTADOS_VENTA, ReporteVentas } from '../../domain/reporte-ventas';
 import { PedidoRepositorio } from '../ports';
 
-/** RF-07: reporte de ventas por periodo [desde, hasta] (fechas inclusivas). */
 export class GenerarReporteVentas {
   constructor(private readonly pedidos: PedidoRepositorio) {}
 

@@ -11,8 +11,8 @@ const SILUETA = {
 export interface DisenoEnPrenda {
   src: string;
   anchoCm: number;
-  proporcion: number; // alto / ancho
-  x: number; // % del área (centro)
+  proporcion: number;
+  x: number;
   y: number;
 }
 
@@ -25,14 +25,12 @@ interface Props {
   className?: string;
 }
 
-/** Limita el centro del diseño para que quede dentro del área de impresión. */
 function limitar(pct: number, tamano: number, total: number): number {
   if (tamano >= total) return 50;
   const min = ((tamano / 2) / total) * 100;
   return Math.min(100 - min, Math.max(min, pct));
 }
 
-/** RF-03: vista previa 2D de la camiseta con el diseño arrastrable dentro del área. */
 export function Camiseta({ vista, color, diseno, editable = false, onMover, className }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const arrastrando = useRef(false);

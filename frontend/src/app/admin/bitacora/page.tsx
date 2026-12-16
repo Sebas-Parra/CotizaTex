@@ -38,7 +38,6 @@ const fechaHora = (f: string) =>
 const resumen = (d: Record<string, unknown> | null) =>
   d ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '—';
 
-/** Política de seguridad n.º 9: bitácora de acciones sensibles. */
 export default function Bitacora() {
   const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [accion, setAccion] = useState('');

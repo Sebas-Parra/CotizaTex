@@ -1,6 +1,5 @@
 'use client';
 
-/** Cliente HTTP del navegador: todas las llamadas pasan por el BFF (/bff/...), que agrega el token. */
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -33,7 +32,6 @@ export async function api<T>(ruta: string, opciones: RequestInit & { json?: unkn
   return cuerpo as T;
 }
 
-/** Convierte una URL de la API ("/api/diseno/...") en la ruta equivalente del BFF. */
 export const urlBff = (url: string) => url.replace(/^\/api\//, '/bff/');
 
 export const usd = (n: number) =>

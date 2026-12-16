@@ -6,7 +6,6 @@ export interface ResultadoVencimiento {
   vencidos: string[];
 }
 
-/** RF-14 / RN-06: marca «Vencida» toda cotización sin anticipo cuya vigencia de 15 días expiró. */
 export class VencerCotizaciones {
   constructor(
     private readonly pedidos: PedidoRepositorio,

@@ -4,7 +4,6 @@ import { Pedido } from '../../domain/pedido';
 import { PedidoRepositorio, UsuarioActual } from '../ports';
 import { cargarPedido, verificarLectura } from './comun';
 
-/** RF-11 y consultas del personal. */
 export class ConsultarPedidos {
   constructor(private readonly pedidos: PedidoRepositorio) {}
 

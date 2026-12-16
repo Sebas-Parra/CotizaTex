@@ -35,7 +35,6 @@ import { AuthGuard } from './interfaces/http/guards/auth';
 
 const { PedidoRepositorio: PED, CatalogoRepositorio: CAT, Notificador: NOT, GeneradorPdf: PDF, Reloj: REL } = TOKENS;
 
-/** Registra un caso de uso (clase sin dependencias de Nest) con sus puertos. */
 function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Provider {
   return {
     provide: clase,

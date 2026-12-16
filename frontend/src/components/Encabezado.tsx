@@ -20,7 +20,6 @@ const MENUS: Record<Rol, Array<[string, string]>> = {
   PRODUCCION: [['/produccion', 'Tablero de producción']],
 };
 
-/** Menú según el rol del JWT (las rutas también se protegen en el middleware). */
 export function Encabezado() {
   const usuario = leerToken(cookies().get(COOKIE_TOKEN)?.value);
   const enlaces = usuario ? usuario.roles.flatMap((r) => MENUS[r] ?? []) : [];

@@ -32,7 +32,6 @@ export interface Contexto {
   prisma: PrismaService;
   reloj: RelojControlable;
   notificador: jest.Mocked<Notificador>;
-  /** Doble de MS3: por defecto todo pedido tiene diseños. */
   disenos: { tieneDisenos: jest.Mock };
   token: (
     sub: string,
@@ -42,11 +41,6 @@ export interface Contexto {
   claveAjena: KeyLike;
 }
 
-/**
- * Levanta MS1 completo (controladores, guard, Prisma real) cambiando solo:
- * - el verificador JWT, que usa una clave RSA de prueba en vez del JWKS remoto de MS2;
- * - el notificador de correo (se espía) y el reloj (para simular el paso de los días).
- */
 export async function crearApp(): Promise<Contexto> {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const { privateKey: claveAjena } = await generateKeyPair('RS256');
@@ -59,7 +53,6 @@ export async function crearApp(): Promise<Contexto> {
     pedidoListo: jest.fn().mockResolvedValue(undefined),
   };
 
-  // Importación diferida: AppModule lee DATABASE_URL al instanciar Prisma.
   const { AppModule } = await import('../../src/app.module');
   const { configurarApp } = await import('../../src/configurar-app');
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })

@@ -8,10 +8,6 @@ import type { Cupo, Diseno, Pedido } from '@/lib/tipos';
 
 type Pestana = 'subir' | 'ia';
 
-/**
- * Crea tu diseño (RF-04 y RF-08). El diseño es común a todas las tallas del pedido,
- * por eso se asocia al primer detalle (ver docs/DECISIONES.md).
- */
 export default function CreaTuDiseno({ params }: { params: { id: string } }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [disenos, setDisenos] = useState<Diseno[]>([]);
@@ -179,7 +175,6 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                   {cupo.generaciones.map((g) => (
                     <li key={g.id_generacion} className="rounded-xl border border-piedra/60 p-2 text-xs">
                       {g.url_resultado ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img src={urlBff(g.url_resultado)} alt={g.prompt_texto} className="aspect-square w-full rounded-lg bg-crema object-contain" />
                       ) : (
                         <div className="grid aspect-square place-items-center rounded-lg bg-crema text-cafe-medio">{g.estado_api === 'FALLIDA' ? 'Falló' : 'Pendiente'}</div>
@@ -217,7 +212,6 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
           <h2>Diseño de «{nombreZona}»</h2>
           {disenoZona ? (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={urlBff(disenoZona.url)} alt={`Diseño ${nombreZona}`} className="aspect-square w-full rounded-xl bg-[conic-gradient(#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] object-contain" />
               <p className="text-sm">
                 {disenoZona.ancho_px}×{disenoZona.alto_px} px · {disenoZona.resolucion_dpi} ppp a {disenoZona.ancho_impresion_cm} cm

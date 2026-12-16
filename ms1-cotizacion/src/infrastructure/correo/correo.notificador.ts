@@ -9,7 +9,6 @@ function fecha(d: Date | null): string {
   return d ? d.toLocaleDateString('es-EC', { timeZone: config.zonaHoraria, dateStyle: 'long' }) : '-';
 }
 
-/** Permite inyectar un transporte SMTP simulado en las pruebas. */
 export const TRANSPORTE_CORREO = Symbol('TransporteCorreo');
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -18,11 +17,6 @@ function codigo(p: Pedido): string {
   return (p.idPedido ?? '').slice(0, 8).toUpperCase();
 }
 
-/**
- * RF-06 y RF-10: correos al cliente vía SMTP (Mailpit en local). Nunca lanza errores.
- * Cada correo se intenta hasta `config.correoIntentos` veces; si todos fallan, se registra CORREO_FALLIDO
- * en la bitácora para que el administrador lo vea (el cliente igual puede descargar el PDF desde la web).
- */
 @Injectable()
 export class CorreoNotificador implements Notificador {
   private readonly log = new Logger(CorreoNotificador.name);
@@ -105,7 +99,6 @@ export class CorreoNotificador implements Notificador {
       if (intento < config.correoIntentos) await esperar(config.correoEsperaMs * intento);
     }
     this.log.error(`No se pudo enviar «${asunto}» tras ${config.correoIntentos} intentos`);
-    // Sin el correo del cliente en la bitácora (LOPDP): basta el pedido y el asunto.
     await this.bitacora.registrar({
       accion: 'CORREO_FALLIDO',
       recurso: 'pedido',

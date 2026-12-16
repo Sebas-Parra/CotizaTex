@@ -31,7 +31,6 @@ public class EncargadoService {
     @Transactional(readOnly = true)
     public List<Usuario> listar() { return usuarios.findByRol(Rol.PRODUCCION); }
 
-    /** Crea la cuenta inactiva y sin contraseña utilizable; se activa con el enlace del correo. */
     @Transactional
     public Usuario crear(EncargadoRequest req) {
         auth.validarNuevaPersona(req.cedulaIdentidad(), req.correo(), req.nombreUsuario());

@@ -12,7 +12,6 @@ const COLUMNAS: Array<{ estado: EstadoPedido; siguiente: EstadoPedido; accion: s
   { estado: 'Listo', siguiente: 'Entregado', accion: 'Marcar entregado' },
 ];
 
-/** Tablero del encargado de producción: pedidos aprobados, descarga de diseños y cambio de estado. */
 export default function TableroProduccion() {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [error, setError] = useState<string | null>(null);

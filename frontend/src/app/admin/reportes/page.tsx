@@ -1,6 +1,6 @@
 'use client';
 
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, mensajeError, usd } from '@/lib/api';
 
@@ -17,14 +17,14 @@ interface Reporte {
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
 const inicioMes = () => `${hoy().slice(0, 8)}01`;
 
-/** RF-07: reportes de ventas por periodo. */
 export default function Reportes() {
-  const [rango, setRango] = useState({ desde: inicioMes(), hasta: hoy() });
+  const [rangoInicial] = useState(() => ({ desde: inicioMes(), hasta: hoy() }));
+  const [rango, setRango] = useState(rangoInicial);
   const [reporte, setReporte] = useState<Reporte | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
-  async function consultar(r = rango) {
+  const consultar = useCallback(async (r: { desde: string; hasta: string }) => {
     setCargando(true);
     setError(null);
     try {
@@ -34,8 +34,10 @@ export default function Reportes() {
     } finally {
       setCargando(false);
     }
-  }
-  useEffect(() => void consultar(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    void consultar(rangoInicial);
+  }, [consultar, rangoInicial]);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

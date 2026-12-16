@@ -14,7 +14,6 @@ import { Catalogo, EscalaDescuento, Prenda, ZonaImpresion } from '../../src/doma
 import { Pedido } from '../../src/domain/pedido';
 import { CLIENTE_ID, FECHA_BASE, catalogoSemilla } from './fabricas';
 
-/** Repositorio de pedidos en memoria (doble de prueba de la capa infrastructure). */
 export class PedidoRepositorioEnMemoria implements PedidoRepositorio {
   readonly datos = new Map<string, Pedido>();
   private secuencia = 0;

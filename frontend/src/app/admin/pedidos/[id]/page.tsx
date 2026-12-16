@@ -7,7 +7,6 @@ import { Alerta, Cargando, InsigniaEstado, Titulo } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 
-/** Registrar anticipo y saldo (RN-08, RN-09) y controlar los estados del pedido. */
 export default function GestionPedido({ params }: { params: { id: string } }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [error, setError] = useState<string | null>(null);

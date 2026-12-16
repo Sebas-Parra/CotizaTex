@@ -1,5 +1,3 @@
-"""RF-03 y RF-04: carga de diseños, validación de ppp, quitar fondo y configuración de la vista previa."""
-
 import uuid
 from decimal import Decimal
 from typing import Annotated
@@ -31,9 +29,7 @@ router = APIRouter(prefix="/disenos", tags=["Diseños (RF-03, RF-04)"])
 DbDep = Annotated[Session, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
-
 def evaluar_ppp(ancho_px: int, ancho_cm: float, s: Settings) -> tuple[int, CalidadPpp]:
-    """Calcula los ppp al tamaño de impresión y rechaza (422) si son menores al mínimo."""
     ppp = calcular_ppp(ancho_px, ancho_cm)
     calidad = clasificar_ppp(ppp, s.ppp_minimo, s.ppp_recomendado)
     if calidad == CalidadPpp.RECHAZADA:
@@ -47,11 +43,9 @@ def evaluar_ppp(ancho_px: int, ancho_cm: float, s: Settings) -> tuple[int, Calid
         )
     return round(ppp), calidad
 
-
 def a_salida(d: DisenoPrenda, s: Settings) -> DisenoOut:
     calidad = clasificar_ppp(d.resolucion_dpi, s.ppp_minimo, s.ppp_recomendado)
     return diseno_out(d, calidad, ancho_maximo_cm(d.ancho_px, s.ppp_minimo))
-
 
 def registrar_diseno(
     db: Session,
@@ -64,7 +58,6 @@ def registrar_diseno(
     ancho_cm: float,
     origen: str,
 ) -> DisenoPrenda:
-    """Valida la imagen, guarda el archivo y reemplaza el diseño previo de ese detalle y zona."""
     try:
         info = validar_imagen(datos, s.max_bytes_archivo)
     except ErrorImagen as e:
@@ -97,19 +90,16 @@ def registrar_diseno(
     db.refresh(diseno)
     return diseno
 
-
 def cargar_diseno(db: Session, id_diseno: uuid.UUID) -> DisenoPrenda:
     diseno = db.get(DisenoPrenda, id_diseno)
     if diseno is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Diseño no encontrado")
     return diseno
 
-
 def diseno_editable(db: Session, ms1: ClienteMS1Dep, usuario: Usuario, id_diseno: uuid.UUID) -> DisenoPrenda:
     diseno = cargar_diseno(db, id_diseno)
     pedido_propio_editable(ms1, usuario, str(diseno.id_pedido))
     return diseno
-
 
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Sube un diseño PNG/JPG ≤ 10 MB (rechaza < 150 ppp)")
 def subir_diseno(
@@ -132,24 +122,21 @@ def subir_diseno(
     )
     return a_salida(diseno, s)
 
-
 @router.get("", summary="Diseños de un pedido (dueño, ADMIN o PRODUCCION)")
 def listar_disenos(
     usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_pedido: Annotated[uuid.UUID, Query()]
 ) -> list[DisenoOut]:
-    ms1.obtener_pedido(usuario, str(id_pedido))  # MS1 decide si el usuario puede ver el pedido
+    ms1.obtener_pedido(usuario, str(id_pedido))
     disenos = db.scalars(
         select(DisenoPrenda).where(DisenoPrenda.id_pedido == id_pedido).order_by(DisenoPrenda.fecha_carga)
     ).all()
     return [a_salida(d, s) for d in disenos]
-
 
 @router.get("/{id_diseno}", summary="Detalle de un diseño")
 def obtener_diseno(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_diseno: uuid.UUID) -> DisenoOut:
     diseno = cargar_diseno(db, id_diseno)
     ms1.obtener_pedido(usuario, str(diseno.id_pedido))
     return a_salida(diseno, s)
-
 
 @router.get("/{id_diseno}/archivo", summary="Descarga autenticada del archivo (no hay carpeta pública)")
 def descargar_archivo(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, id_diseno: uuid.UUID) -> Response:
@@ -167,7 +154,6 @@ def descargar_archivo(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, id_dis
         },
     )
 
-
 @router.patch("/{id_diseno}/configuracion", summary="RF-03: guarda posición y tamaño (10–30 cm); recalcula ppp")
 def configurar(
     usuario: ClienteDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_diseno: uuid.UUID, cambios: ConfiguracionIn
@@ -183,7 +169,6 @@ def configurar(
     db.commit()
     return a_salida(diseno, s)
 
-
 @router.post("/{id_diseno}/quitar-fondo", summary="RF-04: elimina el fondo uniforme (PNG con transparencia)")
 def quitar_fondo_diseno(usuario: ClienteDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_diseno: uuid.UUID) -> DisenoOut:
     diseno = diseno_editable(db, ms1, usuario, id_diseno)
@@ -197,7 +182,6 @@ def quitar_fondo_diseno(usuario: ClienteDep, ms1: ClienteMS1Dep, db: DbDep, s: S
     db.commit()
     almacen.eliminar(anterior)
     return a_salida(diseno, s)
-
 
 @router.delete("/{id_diseno}", status_code=status.HTTP_204_NO_CONTENT, summary="Elimina el diseño")
 def eliminar_diseno(usuario: ClienteDep, ms1: ClienteMS1Dep, db: DbDep, id_diseno: uuid.UUID) -> None:

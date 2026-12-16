@@ -1,5 +1,3 @@
-"""RF-08: diseño con IA, máximo 5 generaciones por pedido (contador atómico)."""
-
 import logging
 import uuid
 from typing import Annotated
@@ -32,7 +30,6 @@ MENSAJE_FALLO = (
     "El servicio de IA no está disponible en este momento. No se descontó tu intento; "
     "inténtalo más tarde o usa «Subir diseño»."
 )
-
 
 @router.post("/generaciones", status_code=status.HTTP_201_CREATED, summary="Genera un diseño con IA (máx. 5 por pedido)")
 def generar(
@@ -88,7 +85,6 @@ def generar(
     cupo_ia.liberar(db, entrada.id_pedido, devolver_intento=False)
     return generacion_out(generacion)
 
-
 @router.get("/pedidos/{id_pedido}/cupo", summary="Intentos usados y restantes («te quedan N de 5»)")
 def cupo(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_pedido: uuid.UUID) -> CupoOut:
     ms1.obtener_pedido(usuario, str(id_pedido))
@@ -104,7 +100,6 @@ def cupo(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, s: SettingsDep, id_
         generaciones=[generacion_out(g) for g in generaciones],
     )
 
-
 def _generacion_completada(db: Session, id_generacion: uuid.UUID) -> GeneracionIA:
     g = db.get(GeneracionIA, id_generacion)
     if g is None:
@@ -113,14 +108,12 @@ def _generacion_completada(db: Session, id_generacion: uuid.UUID) -> GeneracionI
         raise HTTPException(status.HTTP_409_CONFLICT, "La generación no tiene imagen")
     return g
 
-
 @router.get("/generaciones/{id_generacion}/imagen", summary="Imagen generada")
 def imagen(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, id_generacion: uuid.UUID) -> Response:
     g = _generacion_completada(db, id_generacion)
     ms1.obtener_pedido(usuario, str(g.id_pedido))
     tipo = "image/png" if g.url_resultado and g.url_resultado.endswith(".png") else "image/jpeg"
     return Response(content=almacen.leer(g.url_resultado or ""), media_type=tipo, headers={"Cache-Control": "private, max-age=300"})
-
 
 @router.post(
     "/generaciones/{id_generacion}/usar",

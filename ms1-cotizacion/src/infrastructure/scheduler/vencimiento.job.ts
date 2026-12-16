@@ -3,7 +3,6 @@ import { Cron } from '@nestjs/schedule';
 import { Bitacora, TOKENS } from '../../application/ports';
 import { VencerCotizaciones } from '../../application/use-cases/vencer-cotizaciones.use-case';
 
-/** RF-14: tarea programada diaria (00:05, hora de Ecuador). */
 @Injectable()
 export class VencimientoJob {
   private readonly log = new Logger(VencimientoJob.name);

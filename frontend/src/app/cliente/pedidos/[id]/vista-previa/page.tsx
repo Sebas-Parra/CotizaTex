@@ -14,7 +14,6 @@ interface Config {
   ancho: number;
 }
 
-/** RF-03: vista previa 2D (frente, espalda, manga), tamaño 10–30 cm y arrastre dentro del área. */
 export default function VistaPrevia({ params }: { params: { id: string } }) {
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [disenos, setDisenos] = useState<Diseno[]>([]);

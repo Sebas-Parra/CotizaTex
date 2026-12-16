@@ -1,5 +1,3 @@
-"""Pruebas de MS3 con SQLite temporal y dobles de MS1, del proveedor de IA y del usuario autenticado."""
-
 import io
 import os
 import tempfile
@@ -13,23 +11,21 @@ os.environ["UPLOAD_DIR"] = str(_TMP / "uploads")
 os.environ["CF_ACCOUNT_ID"] = ""
 os.environ["CF_API_TOKEN"] = ""
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from PIL import Image  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
 
-from app.db import Base, engine  # noqa: E402
-from app.ia.proveedor import ProveedorIAMock, get_proveedor  # noqa: E402
-from app.main import app  # noqa: E402
-from app.ms1_cliente import get_cliente_ms1  # noqa: E402
-from app.seguridad import Usuario, get_usuario  # noqa: E402
+from app.db import Base, engine
+from app.ia.proveedor import ProveedorIAMock, get_proveedor
+from app.main import app
+from app.ms1_cliente import get_cliente_ms1
+from app.seguridad import Usuario, get_usuario
 
 CLIENTE = Usuario(id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", email="cliente@cotizatex.local", roles=["CLIENTE"], token="t")
 OTRO = Usuario(id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", email="otro@correo.com", roles=["CLIENTE"], token="t")
 PRODUCCION = Usuario(id="cccccccc-cccc-4ccc-8ccc-cccccccccccc", email="p@cotizatex.local", roles=["PRODUCCION"], token="t")
 
-
 class MS1Falso:
-    """Simula GET /api/cotizacion/pedidos/{id} con las reglas de acceso de MS1."""
 
     def __init__(self) -> None:
         self.pedidos: dict[str, dict] = {}
@@ -55,9 +51,7 @@ class MS1Falso:
             raise HTTPException(403, "No tienes acceso a este pedido")
         return pedido
 
-
 class ProveedorControlable:
-    """Proveedor de IA de prueba: delega en el mock o falla / tarda según se configure."""
 
     nombre = "prueba"
 
@@ -77,28 +71,23 @@ class ProveedorControlable:
             time.sleep(timeout + 0.5)
         return ProveedorIAMock().generar(prompt, timeout)
 
-
 @pytest.fixture(autouse=True)
 def bd() -> Iterator[None]:
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield
 
-
 @pytest.fixture
 def ms1() -> MS1Falso:
     return MS1Falso()
-
 
 @pytest.fixture
 def proveedor() -> ProveedorControlable:
     return ProveedorControlable()
 
-
 @pytest.fixture
 def estado_usuario() -> dict:
     return {"usuario": CLIENTE}
-
 
 @pytest.fixture
 def cliente_http(ms1: MS1Falso, proveedor: ProveedorControlable, estado_usuario: dict) -> Iterator[TestClient]:
@@ -109,10 +98,8 @@ def cliente_http(ms1: MS1Falso, proveedor: ProveedorControlable, estado_usuario:
         yield c
     app.dependency_overrides.clear()
 
-
 def imagen(ancho: int, alto: int, formato: str = "PNG", color: tuple = (255, 255, 255)) -> bytes:
     img = Image.new("RGB", (ancho, alto), color)
-    # un "logo" en el centro, distinto del fondo
     from PIL import ImageDraw
 
     ImageDraw.Draw(img).rectangle((ancho // 3, alto // 3, 2 * ancho // 3, 2 * alto // 3), fill=(157, 121, 95))

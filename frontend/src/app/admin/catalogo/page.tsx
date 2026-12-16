@@ -7,7 +7,6 @@ import type { Catalogo } from '@/lib/tipos';
 
 type Recurso = 'prendas' | 'zonas' | 'escalas';
 
-/** RF-02: catálogo y tarifas (crear, editar y desactivar prendas, zonas y escalas). */
 export default function CatalogoAdmin() {
   const [cat, setCat] = useState<Catalogo | null>(null);
   const [error, setError] = useState<string | null>(null);

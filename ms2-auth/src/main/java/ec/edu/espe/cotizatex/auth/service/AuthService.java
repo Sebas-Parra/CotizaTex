@@ -21,9 +21,7 @@ import java.util.UUID;
 public class AuthService {
     public static final Duration VIGENCIA_TOKEN = Duration.ofHours(24);
     private static final SecureRandom RANDOM = new SecureRandom();
-    /** V-04: 5 intentos fallidos de inicio de sesión por correo/usuario cada 15 minutos. */
     public static final int MAX_LOGIN_FALLIDOS = 5;
-    /** V-04: máximo 3 reenvíos del correo de verificación por dirección cada 15 minutos. */
     public static final int MAX_REENVIOS = 3;
 
     private final LimitadorIntentos loginFallidos = new LimitadorIntentos(MAX_LOGIN_FALLIDOS,
@@ -77,7 +75,6 @@ public class AuthService {
 
     @Transactional
     public void reenviarVerificacion(String correo) {
-        // Se cuenta aunque el correo no exista, para no revelar qué cuentas están registradas.
         reenvios.consumir(normalizar(correo));
         usuarios.findByCorreoIgnoreCase(normalizar(correo))
                 .filter(u -> !u.isCorreoVerificado() && u.tieneRol(Rol.CLIENTE))
@@ -116,8 +113,6 @@ public class AuthService {
         return usuarios.findById(idUsuario)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
     }
-
-    // ---- utilidades compartidas con EncargadoService ----
 
     void validarNuevaPersona(String cedula, String correo, String nombreUsuario) {
         if (!CedulaEcuatoriana.esValida(cedula)) {

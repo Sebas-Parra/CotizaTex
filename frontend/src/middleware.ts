@@ -8,7 +8,6 @@ const PROTEGIDAS: Array<[string, Rol]> = [
   ['/produccion', 'PRODUCCION'],
 ];
 
-/** Rutas protegidas según el rol del JWT. */
 export function middleware(req: NextRequest) {
   const usuario = leerToken(req.cookies.get(COOKIE_TOKEN)?.value);
   const ruta = req.nextUrl.pathname;

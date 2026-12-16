@@ -42,7 +42,6 @@ public class CorreoService {
         try {
             mailSender.send(msg);
         } catch (MailException e) {
-            // El registro no debe fallar si el SMTP está caído: el usuario puede pedir reenvío.
             log.error("No se pudo enviar el correo a {}: {}", para, e.getMessage());
         }
     }

@@ -1,4 +1,3 @@
-// Esquema "cotizacion" del Microservicio 1. Nombres según el diagrama E-R (snake_case).
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
@@ -23,7 +22,7 @@ model ZonaImpresion {
   idZona        Int           @id @default(autoincrement()) @map("id_zona")
   nombreZona    String        @unique @map("nombre_zona") @db.VarChar(50)
   recargoPrecio Decimal       @map("recargo_precio") @db.Decimal(10, 2)
-  estado        Boolean       @default(true) // (nuevo) permite desactivar la zona (RF-02)
+  estado        Boolean       @default(true)
   detalles      DetalleZona[]
 
   @@map("zona_impresion")
@@ -34,7 +33,7 @@ model EscalaDescuento {
   cantidadMinima Int     @map("cantidad_minima")
   cantidadMaxima Int     @map("cantidad_maxima")
   porcentaje     Decimal @db.Decimal(5, 2)
-  estado         Boolean @default(true) // (nuevo) permite desactivar la escala (RF-02)
+  estado         Boolean @default(true)
 
   @@map("escala_descuento")
 }
@@ -49,7 +48,7 @@ model EstadoPedido {
 
 model Pedido {
   idPedido          String          @id @default(uuid()) @map("id_pedido") @db.Uuid
-  idCliente         String          @map("id_cliente") @db.Uuid // usuario de MS2 (sin FK física)
+  idCliente         String          @map("id_cliente") @db.Uuid
   idEstado          Int             @map("id_estado")
   fechaCreacion     DateTime        @default(now()) @map("fecha_creacion") @db.Timestamptz(6)
   subtotal          Decimal         @db.Decimal(10, 2)
@@ -57,9 +56,9 @@ model Pedido {
   iva               Decimal         @db.Decimal(10, 2)
   total             Decimal         @db.Decimal(10, 2)
   anticipoPagado    Decimal         @default(0) @map("anticipo_pagado") @db.Decimal(10, 2)
-  saldoPagado       Decimal         @default(0) @map("saldo_pagado") @db.Decimal(10, 2) // (nuevo)
-  fechaEnvio        DateTime?       @map("fecha_envio") @db.Timestamptz(6) // (nuevo)
-  fechaVencimiento  DateTime?       @map("fecha_vencimiento") @db.Timestamptz(6) // (nuevo)
+  saldoPagado       Decimal         @default(0) @map("saldo_pagado") @db.Decimal(10, 2)
+  fechaEnvio        DateTime?       @map("fecha_envio") @db.Timestamptz(6)
+  fechaVencimiento  DateTime?       @map("fecha_vencimiento") @db.Timestamptz(6)
   estado            EstadoPedido    @relation(fields: [idEstado], references: [idEstado])
   detalles          DetallePedido[]
   pagos             Pago[]
@@ -96,13 +95,12 @@ model DetalleZona {
   @@map("detalle_zona")
 }
 
-// (nuevo) historial de pagos: anticipo_pagado y saldo_pagado se calculan desde aquí
 model Pago {
   idPago   String   @id @default(uuid()) @map("id_pago") @db.Uuid
   idPedido String   @map("id_pedido") @db.Uuid
-  tipo     String   @db.VarChar(10) // ANTICIPO | SALDO
+  tipo     String   @db.VarChar(10)
   monto    Decimal  @db.Decimal(10, 2)
-  medio    String   @db.VarChar(15) // TRANSFERENCIA | EFECTIVO
+  medio    String   @db.VarChar(15)
   fecha    DateTime @default(now()) @db.Timestamptz(6)
   pedido   Pedido   @relation(fields: [idPedido], references: [idPedido], onDelete: Cascade)
 
@@ -110,7 +108,6 @@ model Pago {
   @@map("pago")
 }
 
-// (nuevo) política de seguridad n.º 9: bitácora de acciones sensibles
 model Auditoria {
   idAuditoria Int      @id @default(autoincrement()) @map("id_auditoria")
   fecha       DateTime @default(now()) @db.Timestamptz(6)

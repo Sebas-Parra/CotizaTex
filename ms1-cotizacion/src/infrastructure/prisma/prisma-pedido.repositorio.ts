@@ -122,7 +122,6 @@ export class PrismaPedidoRepositorio implements PedidoRepositorio {
         },
       });
       if (opciones.pagoNuevo) {
-        // anticipo_pagado y saldo_pagado se recalculan desde la tabla pago (fuente de verdad)
         const sumas = await tx.pago.groupBy({ by: ['tipo'], where: { idPedido: id }, _sum: { monto: true } });
         const suma = (tipo: string) => sumas.find((s) => s.tipo === tipo)?._sum.monto ?? new Prisma.Decimal(0);
         await tx.pedido.update({

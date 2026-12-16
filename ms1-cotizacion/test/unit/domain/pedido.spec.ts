@@ -35,7 +35,7 @@ describe('Agregado Pedido', () => {
       catalogoSemilla(),
     );
     p.reemplazarDetalles(nueva);
-    expect(p.total.toFixed(2)).toBe('21.16'); // 18,40 + 15 %
+    expect(p.total.toFixed(2)).toBe('21.16');
     p.solicitarRevision();
     expect(() => p.reemplazarDetalles(nueva)).toThrow(ConflictoEstadoError);
   });

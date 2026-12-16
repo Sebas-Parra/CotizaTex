@@ -6,7 +6,6 @@ import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 
-/** RF-11: el cliente consulta el estado de sus propios pedidos. */
 export default function MisPedidos() {
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [error, setError] = useState<string | null>(null);

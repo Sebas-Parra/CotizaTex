@@ -15,7 +15,6 @@ export const EstadoPedido = {
 
 export type NombreEstado = (typeof EstadoPedido)[keyof typeof EstadoPedido];
 
-/** Orden de los estados; su posición + 1 es el id_estado sembrado en la BD. */
 export const ESTADOS: readonly NombreEstado[] = [
   EstadoPedido.BORRADOR,
   EstadoPedido.POR_REVISAR,
@@ -29,7 +28,6 @@ export const ESTADOS: readonly NombreEstado[] = [
   EstadoPedido.ENTREGADO,
 ];
 
-/** RN-10: transiciones válidas. Cualquier otra se rechaza con 409. */
 const TRANSICIONES: ReadonlyMap<NombreEstado, readonly NombreEstado[]> = new Map<NombreEstado, readonly NombreEstado[]>(
   [
     [EstadoPedido.BORRADOR, [EstadoPedido.POR_REVISAR]],

@@ -11,7 +11,6 @@ import {
 import { ConflictoEstadoError, NoEncontradoError, ReglaNegocioError } from '../../domain/errores';
 import { CatalogoRepositorio, DatosEscala, DatosPrenda, DatosZona } from '../ports';
 
-/** RF-02: el administrador gestiona prendas, zonas y escalas (crear, editar, desactivar). */
 export class GestionarCatalogo {
   constructor(private readonly repo: CatalogoRepositorio) {}
 
@@ -24,7 +23,6 @@ export class GestionarCatalogo {
     return { prendas, zonas, escalas };
   }
 
-  // ---- prendas ----
   async crearPrenda(datos: DatosPrenda): Promise<Prenda> {
     const nombrePrenda = validarNombre(datos.nombrePrenda, 'El nombre de la prenda');
     validarPrecioBase(datos.precioBase);
@@ -47,7 +45,6 @@ export class GestionarCatalogo {
     return this.repo.actualizarPrenda(id, cambios);
   }
 
-  // ---- zonas ----
   async crearZona(datos: DatosZona): Promise<ZonaImpresion> {
     const nombreZona = validarNombre(datos.nombreZona, 'El nombre de la zona');
     validarRecargo(datos.recargoPrecio);
@@ -70,7 +67,6 @@ export class GestionarCatalogo {
     return this.repo.actualizarZona(id, cambios);
   }
 
-  // ---- escalas ----
   async crearEscala(datos: DatosEscala): Promise<EscalaDescuento> {
     validarEscala(datos);
     if (datos.estado) await this.verificarSolapamiento(datos);

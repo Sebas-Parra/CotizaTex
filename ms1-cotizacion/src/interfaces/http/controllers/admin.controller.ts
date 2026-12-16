@@ -8,7 +8,6 @@ import { AuditoriaQueryDto, ReporteQueryDto } from '../dto/dtos';
 import { Roles } from '../guards/auth';
 import { reporteJson } from '../presentadores';
 
-/** Las fechas del reporte se interpretan en hora de Ecuador (UTC-5). */
 const inicioDia = (f: string) => new Date(`${f}T00:00:00.000-05:00`);
 const finDia = (f: string) => new Date(`${f}T23:59:59.999-05:00`);
 

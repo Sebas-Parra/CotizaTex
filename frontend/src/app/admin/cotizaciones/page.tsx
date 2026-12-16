@@ -8,7 +8,6 @@ import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 
-/** Cotizaciones: el administrador revisa los pedidos «Por revisar» y envía la cotización (PDF por correo). */
 export default function Cotizaciones() {
   const [pendientes, setPendientes] = useState<Pedido[] | null>(null);
   const [enviadas, setEnviadas] = useState<Pedido[]>([]);
