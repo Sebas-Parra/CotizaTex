@@ -21,7 +21,7 @@ export function DisenosPedido({ pedido, compacto = false }: { pedido: Pedido; co
   if (disenos.length === 0) return <p className="text-sm text-cafe-medio">Sin diseños cargados.</p>;
 
   return (
-    <ul className={`grid gap-3 ${compacto ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'}`}>
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
       {disenos.map((d) => (
         <li key={d.id_diseno} className="rounded-xl border border-piedra/60 bg-crema/50 p-2 text-xs">
           <img src={urlBff(d.url)} alt={`Diseño ${zonas.get(d.id_zona) ?? ''}`} className="aspect-square w-full rounded-lg fondo-cuadricula object-contain" />

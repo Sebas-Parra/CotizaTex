@@ -104,14 +104,16 @@ export default function Reportes() {
               </section>
               <section className="tarjeta">
                 <h2 className="mb-3">Por prenda</h2>
-                <table className="tabla">
-                  <thead><tr><th>Prenda</th><th className="text-right">Unidades</th><th className="text-right">Subtotal</th></tr></thead>
-                  <tbody>
-                    {reporte.porPrenda.map((p) => (
-                      <tr key={p.nombrePrenda}><td>{p.nombrePrenda}</td><td className="text-right tabular-nums">{p.cantidad}</td><td className="text-right tabular-nums">{usd(p.monto)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table className="tabla min-w-[300px]">
+                    <thead><tr><th>Prenda</th><th className="text-right">Unidades</th><th className="text-right">Subtotal</th></tr></thead>
+                    <tbody>
+                      {reporte.porPrenda.map((p) => (
+                        <tr key={p.nombrePrenda}><td>{p.nombrePrenda}</td><td className="text-right tabular-nums">{p.cantidad}</td><td className="text-right tabular-nums">{usd(p.monto)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             </div>
           )}

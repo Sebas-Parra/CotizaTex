@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Encabezado } from '@/components/Encabezado';
+import { ProveedorToast } from '@/components/Toast';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -16,8 +17,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         style={{ ['--fuente' as string]: '"Segoe UI", "Helvetica Neue", Arial, sans-serif' }}
         className="min-h-screen font-sans"
       >
-        <Encabezado />
-        <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">{children}</main>
+        <ProveedorToast>
+          <Encabezado />
+          <main className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6">{children}</main>
+        </ProveedorToast>
       </body>
     </html>
   );

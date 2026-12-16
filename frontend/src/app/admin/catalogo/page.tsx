@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, mensajeError, usd } from '@/lib/api';
 import type { Catalogo, Escala, Prenda, Zona } from '@/lib/tipos';
@@ -19,9 +20,9 @@ function Estado({ activo, onClick }: { activo: boolean; onClick: () => void }) {
 }
 
 export default function CatalogoAdmin() {
+  const { notificar } = useToast();
   const [cat, setCat] = useState<Catalogo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
 
   const cargar = useCallback(() => {
@@ -30,8 +31,6 @@ export default function CatalogoAdmin() {
   useEffect(cargar, [cargar]);
 
   async function guardar(recurso: Recurso, id: number | null, cuerpo: Record<string, unknown>, mensaje: string): Promise<boolean> {
-    setError(null);
-    setAviso(null);
     try {
       const guardado = await api<Prenda | Zona | Escala>(`cotizacion/${recurso}${id ? `/${id}` : ''}`, {
         method: id ? 'PATCH' : 'POST',
@@ -63,11 +62,11 @@ export default function CatalogoAdmin() {
             : [...prev.escalas, item],
         };
       });
-      setAviso(mensaje);
+      notificar(mensaje, 'exito');
       setEditando(null);
       return true;
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
       return false;
     }
   }
@@ -91,8 +90,6 @@ export default function CatalogoAdmin() {
     <>
       <Titulo titulo="Catálogo y tarifas" subtitulo="Los cambios aplican a las cotizaciones nuevas; las ya calculadas no se modifican." />
       <div className="space-y-6">
-        {error && <Alerta>{error}</Alerta>}
-        {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
 
         <section className="tarjeta">
           <h2 className="mb-3">Prendas</h2>
@@ -163,7 +160,7 @@ export default function CatalogoAdmin() {
             {cat.escalas.map((e) =>
               editando === `e${e.idEscala}` ? (
                 <li key={e.idEscala} className="py-2">
-                  <form onSubmit={enviar('escalas', e.idEscala, escala)} className="grid grid-cols-3 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]">
+                  <form onSubmit={enviar('escalas', e.idEscala, escala)} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]">
                     <input name="min" type="number" min="1" defaultValue={e.cantidadMinima} className="campo" required aria-label="Mínimo" />
                     <input name="max" type="number" min="1" defaultValue={e.cantidadMaxima} className="campo" required aria-label="Máximo" />
                     <input name="pct" type="number" min="0" max="100" step="0.01" defaultValue={e.porcentaje} className="campo" required aria-label="Porcentaje" />
@@ -184,11 +181,11 @@ export default function CatalogoAdmin() {
               ),
             )}
           </ul>
-          <form onSubmit={enviar('escalas', null, escala)} className="mt-3 grid grid-cols-3 gap-2 border-t border-piedra/50 pt-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
+          <form onSubmit={enviar('escalas', null, escala)} className="mt-3 grid grid-cols-1 gap-2 border-t border-piedra/50 pt-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
             <input name="min" type="number" min="1" placeholder="Mínimo" className="campo" required aria-label="Cantidad mínima" />
             <input name="max" type="number" min="1" placeholder="Máximo" className="campo" required aria-label="Cantidad máxima" />
             <input name="pct" type="number" min="0" max="100" step="0.01" placeholder="%" className="campo" required aria-label="Porcentaje" />
-            <button className="btn-primario col-span-3 sm:col-span-1">Agregar</button>
+            <button className="btn-primario">Agregar</button>
           </form>
         </section>
       </div>

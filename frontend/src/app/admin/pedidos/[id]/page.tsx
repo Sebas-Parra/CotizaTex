@@ -4,14 +4,15 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { DisenosPedido } from '@/components/DisenosPedido';
 import { HistorialPagos } from '@/components/HistorialPagos';
 import { ResumenPedido } from '@/components/ResumenPedido';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 
 export default function GestionPedido({ params }: { params: { id: string } }) {
+  const { notificar } = useToast();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
 
   const cargar = useCallback(() => {
@@ -21,13 +22,11 @@ export default function GestionPedido({ params }: { params: { id: string } }) {
 
   async function ejecutar(fn: () => Promise<Pedido>, exito: string) {
     setOcupado(true);
-    setError(null);
-    setAviso(null);
     try {
       setPedido(await fn());
-      setAviso(exito);
+      notificar(exito, 'exito');
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
     } finally {
       setOcupado(false);
     }
@@ -69,8 +68,6 @@ export default function GestionPedido({ params }: { params: { id: string } }) {
         </div>
 
         <aside className="space-y-4 lg:self-start">
-          {error && <Alerta>{error}</Alerta>}
-          {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
 
           {pedido.estado === 'Por revisar' && (
             <button className="btn-primario w-full" disabled={ocupado} onClick={() => ejecutar(() => api(`cotizacion/pedidos/${params.id}/enviar`, { method: 'POST' }), 'Cotización enviada.')}>

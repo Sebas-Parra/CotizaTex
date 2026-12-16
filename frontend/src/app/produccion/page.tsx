@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { DisenosPedido } from '@/components/DisenosPedido';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
@@ -13,9 +14,9 @@ const COLUMNAS: Array<{ estado: EstadoPedido; siguiente: EstadoPedido; accion: s
 ];
 
 export default function TableroProduccion() {
+  const { notificar } = useToast();
   const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
   const cargar = useCallback(() => {
@@ -27,7 +28,6 @@ export default function TableroProduccion() {
 
   async function avanzar(p: Pedido, destino: EstadoPedido) {
     setOcupado(p.idPedido);
-    setError(null);
     try {
       const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/estado`, {
         method: 'PATCH',
@@ -40,9 +40,9 @@ export default function TableroProduccion() {
               .filter((item) => item.estado !== 'Entregado')
           : prev,
       );
-      setAviso(`Pedido #${codigo(p.idPedido)} → ${destino}${destino === 'Listo' ? ' (se avisó al cliente por correo)' : ''}.`);
+      notificar(`Pedido #${codigo(p.idPedido)} → ${destino}${destino === 'Listo' ? ' (se avisó al cliente por correo)' : ''}.`, 'exito');
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
     } finally {
       setOcupado(null);
     }
@@ -52,7 +52,6 @@ export default function TableroProduccion() {
     <>
       <Titulo titulo="Tablero de producción" subtitulo="Pedidos con anticipo aprobado. Descarga los diseños y actualiza el estado." />
       {error && <div className="mb-4"><Alerta>{error}</Alerta></div>}
-      {aviso && <div className="mb-4"><Alerta tipo="exito">{aviso}</Alerta></div>}
       {!pedidos && !error && <Cargando />}
       {pedidos && (
         <div className="grid gap-4 lg:grid-cols-3">

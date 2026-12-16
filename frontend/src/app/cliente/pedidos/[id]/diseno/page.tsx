@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Confirmacion } from '@/components/Confirmacion';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, ApiError, codigo, mensajeError, urlBff } from '@/lib/api';
 import type { Cupo, Diseno, Generacion, Pedido } from '@/lib/tipos';
@@ -9,6 +11,7 @@ import type { Cupo, Diseno, Generacion, Pedido } from '@/lib/tipos';
 type Pestana = 'subir' | 'ia';
 
 export default function CreaTuDiseno({ params }: { params: { id: string } }) {
+  const { notificar } = useToast();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [disenos, setDisenos] = useState<Diseno[]>([]);
   const [cupo, setCupo] = useState<Cupo | null>(null);
@@ -19,6 +22,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
 
   const recargar = useCallback(async () => {
     const [p, d, c] = await Promise.all([
@@ -49,9 +53,14 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
     setAviso(null);
     try {
       await fn();
-      if (exito) setAviso(exito);
+      if (exito) {
+        setAviso(exito);
+        notificar(exito, 'exito');
+      }
     } catch (e) {
-      setError(mensajeError(e));
+      const msg = mensajeError(e);
+      setError(msg);
+      notificar(msg, 'error');
       if (e instanceof ApiError && e.status === 503) setPestana('subir');
     } finally {
       setOcupado(null);
@@ -257,16 +266,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                   <button
                     className="btn-peligro"
                     disabled={ocupado !== null}
-                    onClick={() =>
-                      ejecutar(
-                        'borrar',
-                        async () => {
-                          await api(`diseno/disenos/${disenoZona.id_diseno}`, { method: 'DELETE' });
-                          setDisenos((prev) => prev.filter((x) => x.id_diseno !== disenoZona.id_diseno));
-                        },
-                        'Diseño eliminado.',
-                      )
-                    }
+                    onClick={() => setConfirmarEliminar(true)}
                   >
                     Eliminar
                   </button>
@@ -278,6 +278,27 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
           )}
         </aside>
       </div>
+      <Confirmacion
+        abierto={confirmarEliminar && Boolean(disenoZona)}
+        titulo="Eliminar diseño"
+        mensaje={`Se quitará el diseño asignado a «${nombreZona}» de este pedido.`}
+        textoConfirmar="Sí, eliminar"
+        peligroso
+        ocupado={ocupado === 'borrar'}
+        onCancelar={() => setConfirmarEliminar(false)}
+        onConfirmar={() => {
+          if (!disenoZona) return;
+          void ejecutar(
+            'borrar',
+            async () => {
+              await api(`diseno/disenos/${disenoZona.id_diseno}`, { method: 'DELETE' });
+              setDisenos((prev) => prev.filter((x) => x.id_diseno !== disenoZona.id_diseno));
+              setConfirmarEliminar(false);
+            },
+            'Diseño eliminado.',
+          );
+        }}
+      />
     </>
   );
 }

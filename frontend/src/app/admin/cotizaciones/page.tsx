@@ -4,17 +4,18 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { DisenosPedido } from '@/components/DisenosPedido';
 import { ResumenPedido } from '@/components/ResumenPedido';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 
 export default function Cotizaciones() {
+  const { notificar } = useToast();
   const [pendientes, setPendientes] = useState<Pedido[] | null>(null);
   const [enviadas, setEnviadas] = useState<Pedido[]>([]);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
@@ -32,14 +33,13 @@ export default function Cotizaciones() {
 
   async function enviar(p: Pedido) {
     setOcupado(p.idPedido);
-    setError(null);
     try {
       const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/enviar`, { method: 'POST' });
       setPendientes((prev) => (prev ? prev.filter((item) => item.idPedido !== p.idPedido) : prev));
       setEnviadas((prev) => [actualizado, ...prev.filter((item) => item.idPedido !== actualizado.idPedido)]);
-      setAviso(`Cotización #${codigo(p.idPedido)} enviada al cliente con el PDF adjunto.`);
+      notificar(`Cotización #${codigo(p.idPedido)} enviada al cliente con el PDF adjunto.`, 'exito');
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
     } finally {
       setOcupado(null);
     }
@@ -48,10 +48,10 @@ export default function Cotizaciones() {
   async function vencer() {
     try {
       const r = await api<{ revisados: number; vencidos: string[] }>('cotizacion/tareas/vencer-cotizaciones', { method: 'POST' });
-      setAviso(`Revisión completada: ${r.revisados} revisadas, ${r.vencidos.length} vencidas.`);
+      notificar(`Revisión completada: ${r.revisados} revisadas, ${r.vencidos.length} vencidas.`, 'exito');
       await cargar();
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
     }
   }
 
@@ -64,7 +64,6 @@ export default function Cotizaciones() {
       </Titulo>
       <div className="space-y-4">
         {error && <Alerta>{error}</Alerta>}
-        {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
 
         <h2>Por revisar</h2>
         {!pendientes && <Cargando />}

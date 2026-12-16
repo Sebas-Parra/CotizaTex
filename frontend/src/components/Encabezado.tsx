@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { COOKIE_TOKEN, leerToken } from '@/lib/sesion';
 import type { Rol } from '@/lib/tipos';
 import { CerrarSesion } from './CerrarSesion';
+import { MenuMovil } from './MenuMovil';
 
 const MENUS: Record<Rol, Array<[string, string]>> = {
   CLIENTE: [
@@ -49,22 +50,7 @@ export function Encabezado() {
               </span>
               <CerrarSesion />
             </nav>
-            <details className="relative md:hidden">
-              <summary className="list-none rounded-lg px-3 py-2 text-sm ring-1 ring-white/30 [&::-webkit-details-marker]:hidden">
-                Menú
-              </summary>
-              <div className="absolute right-0 mt-2 w-64 rounded-xl bg-white p-2 text-cafe shadow-xl">
-                <p className="truncate px-3 py-2 text-xs text-cafe-medio">{usuario.email}</p>
-                {enlaces.map(([href, texto]) => (
-                  <Link key={href} href={href} className="block rounded-lg px-3 py-3 text-sm hover:bg-crema">
-                    {texto}
-                  </Link>
-                ))}
-                <div className="border-t border-piedra/50 pt-2">
-                  <CerrarSesion oscuro />
-                </div>
-              </div>
-            </details>
+            <MenuMovil enlaces={enlaces} email={usuario.email} />
           </>
         ) : (
           <nav className="flex items-center gap-2 text-sm">

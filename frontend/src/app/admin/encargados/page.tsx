@@ -1,14 +1,18 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Confirmacion } from '@/components/Confirmacion';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, mensajeError } from '@/lib/api';
 import type { UsuarioCuenta } from '@/lib/tipos';
 
 export default function Encargados() {
+  const { notificar } = useToast();
   const [lista, setLista] = useState<UsuarioCuenta[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [porDesactivar, setPorDesactivar] = useState<UsuarioCuenta | null>(null);
+  const [ocupadoModal, setOcupadoModal] = useState(false);
 
   const cargar = useCallback(() => {
     api<UsuarioCuenta[]>('auth/encargados').then(setLista).catch((e) => setError(mensajeError(e)));
@@ -20,19 +24,29 @@ export default function Encargados() {
     mensaje: string,
     actualizar?: (actual: UsuarioCuenta[], resultado: UsuarioCuenta | void) => UsuarioCuenta[],
   ): Promise<boolean> {
-    setError(null);
-    setAviso(null);
     try {
       const resultado = await fn();
       if (actualizar) {
         setLista((prev) => (prev ? actualizar(prev, resultado) : prev));
       }
-      setAviso(mensaje);
+      notificar(mensaje, 'exito');
       return true;
     } catch (e) {
-      setError(mensajeError(e));
+      notificar(mensajeError(e), 'error');
       return false;
     }
+  }
+
+  async function confirmarDesactivar() {
+    if (!porDesactivar) return;
+    setOcupadoModal(true);
+    await accion(
+      () => api<UsuarioCuenta>(`auth/encargados/${porDesactivar.idUsuario}/desactivar`, { method: 'PATCH' }),
+      'Cuenta desactivada.',
+      (prev, act) => (act ? prev.map((x) => (x.idUsuario === act.idUsuario ? act : x)) : prev),
+    );
+    setOcupadoModal(false);
+    setPorDesactivar(null);
   }
 
   async function crear(e: FormEvent<HTMLFormElement>) {
@@ -53,7 +67,6 @@ export default function Encargados() {
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <section className="space-y-3">
           {error && <Alerta>{error}</Alerta>}
-          {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
           {!lista && !error && <Cargando />}
           {lista?.length === 0 && <Vacio>No hay encargados registrados.</Vacio>}
           {lista?.map((u) => (
@@ -78,16 +91,7 @@ export default function Encargados() {
                   </button>
                 )}
                 {u.correoVerificado && u.estadoActivo && (
-                  <button
-                    className="btn-peligro"
-                    onClick={() =>
-                      accion(
-                        () => api<UsuarioCuenta>(`auth/encargados/${u.idUsuario}/desactivar`, { method: 'PATCH' }),
-                        'Cuenta desactivada.',
-                        (prev, act) => (act ? prev.map((x) => (x.idUsuario === act.idUsuario ? act : x)) : prev),
-                      )
-                    }
-                  >
+                  <button className="btn-peligro" onClick={() => setPorDesactivar(u)}>
                     Desactivar
                   </button>
                 )}
@@ -127,6 +131,20 @@ export default function Encargados() {
           <button className="btn-primario w-full">Crear y enviar enlace</button>
         </form>
       </div>
+      <Confirmacion
+        abierto={porDesactivar !== null}
+        titulo="Desactivar encargado"
+        mensaje={
+          porDesactivar
+            ? `La cuenta de ${porDesactivar.nombres} ${porDesactivar.apellidos} no podrá iniciar sesión hasta reactivarla.`
+            : ''
+        }
+        textoConfirmar="Sí, desactivar"
+        peligroso
+        ocupado={ocupadoModal}
+        onCancelar={() => setPorDesactivar(null)}
+        onConfirmar={confirmarDesactivar}
+      />
     </>
   );
 }

@@ -10,6 +10,8 @@ export class ApiError extends Error {
   }
 }
 
+let redirigiendoLogin = false;
+
 export async function api<T>(ruta: string, opciones: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...resto } = opciones;
   const resp = await fetch(`/bff/${ruta.replace(/^\//, '')}`, {
@@ -19,7 +21,11 @@ export async function api<T>(ruta: string, opciones: RequestInit & { json?: unkn
     cache: 'no-store',
   });
   if (resp.status === 401 && typeof window !== 'undefined' && !ruta.startsWith('sesion')) {
-    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    if (!redirigiendoLogin) {
+      redirigiendoLogin = true;
+      await fetch('/bff/sesion', { method: 'DELETE' }).catch(() => undefined);
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`;
+    }
     throw new ApiError(401, 'Tu sesión expiró');
   }
   if (resp.status === 204) return undefined as T;
