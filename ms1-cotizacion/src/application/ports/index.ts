@@ -77,10 +77,39 @@ export interface Reloj {
   ahora(): Date;
 }
 
+/** Política de seguridad n.º 9: acciones sensibles con fecha, hora y usuario responsable. */
+export interface EventoAuditoria {
+  accion: string;
+  /** null cuando la acción la ejecuta el sistema (tarea programada). */
+  idUsuario: string | null;
+  rol: string;
+  recurso: string;
+  idRecurso?: string | null;
+  detalle?: Record<string, unknown> | null;
+}
+
+export interface RegistroAuditoria extends EventoAuditoria {
+  idAuditoria: number;
+  fecha: Date;
+}
+
+export interface FiltroAuditoria {
+  accion?: string;
+  idRecurso?: string;
+  limite: number;
+}
+
+export interface Bitacora {
+  /** No debe lanzar errores: un fallo de auditoría no deshace la acción del usuario. */
+  registrar(evento: EventoAuditoria): Promise<void>;
+  listar(filtro: FiltroAuditoria): Promise<RegistroAuditoria[]>;
+}
+
 export const TOKENS = {
   PedidoRepositorio: Symbol('PedidoRepositorio'),
   CatalogoRepositorio: Symbol('CatalogoRepositorio'),
   Notificador: Symbol('Notificador'),
   GeneradorPdf: Symbol('GeneradorPdf'),
   Reloj: Symbol('Reloj'),
+  Bitacora: Symbol('Bitacora'),
 } as const;

@@ -28,6 +28,7 @@ import {
 import { dinero } from '../../../domain/dinero';
 import { NombreEstado } from '../../../domain/estado-pedido';
 import { CambioEstadoDto, PagoDto, PedidoDto } from '../dto/dtos';
+import { Auditar } from '../auditoria.interceptor';
 import { Roles, Usuario } from '../guards/auth';
 import { cotizacionJson, pedidoJson } from '../presentadores';
 
@@ -109,6 +110,7 @@ export class PedidosController {
   @Post('pedidos/:id/enviar')
   @HttpCode(200)
   @Roles(ROLES.ADMIN)
+  @Auditar('COTIZACION_ENVIADA', 'pedido')
   @ApiOperation({ summary: 'RF-06: Por revisar → Enviada; genera PDF y lo envía por correo' })
   async enviarCotizacion(@Id() id: string) {
     return pedidoJson(await this.enviar.ejecutar(id));
@@ -117,6 +119,7 @@ export class PedidosController {
   @Post('pedidos/:id/aceptar')
   @HttpCode(200)
   @Roles(ROLES.CLIENTE)
+  @Auditar('COTIZACION_ACEPTADA', 'pedido')
   @ApiOperation({ summary: 'RF-05: el cliente acepta la cotización' })
   async aceptar(@Usuario() u: UsuarioActual, @Id() id: string) {
     return pedidoJson(await this.responder.aceptar(u, id));
@@ -125,6 +128,7 @@ export class PedidosController {
   @Post('pedidos/:id/rechazar')
   @HttpCode(200)
   @Roles(ROLES.CLIENTE)
+  @Auditar('COTIZACION_RECHAZADA', 'pedido')
   @ApiOperation({ summary: 'RN-07: el cliente rechaza la cotización' })
   async rechazar(@Usuario() u: UsuarioActual, @Id() id: string) {
     return pedidoJson(await this.responder.rechazar(u, id));
@@ -132,6 +136,7 @@ export class PedidosController {
 
   @Post('pedidos/:id/pagos')
   @Roles(ROLES.ADMIN)
+  @Auditar('PAGO_REGISTRADO', 'pedido')
   @ApiOperation({ summary: 'RN-08/RN-09: registra anticipo o saldo' })
   async registrarPago(@Id() id: string, @Body() dto: PagoDto) {
     return pedidoJson(await this.pagar.ejecutar(id, { tipo: dto.tipo, medio: dto.medio, monto: dinero(dto.monto) }));
@@ -145,6 +150,7 @@ export class PedidosController {
 
   @Patch('pedidos/:id/estado')
   @Roles(ROLES.PRODUCCION, ROLES.ADMIN)
+  @Auditar('ESTADO_PEDIDO', 'pedido')
   @ApiOperation({ summary: 'RF-05: En producción → Listo → Entregado (RN-09: entrega con saldo 0)' })
   async cambiarEstado(@Id() id: string, @Body() dto: CambioEstadoDto) {
     return pedidoJson(await this.produccion.ejecutar(id, dto.estado as NombreEstado));

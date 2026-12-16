@@ -4,6 +4,7 @@ import { ROLES, UsuarioActual } from '../../../application/ports';
 import { GestionarCatalogo } from '../../../application/use-cases/gestionar-catalogo.use-case';
 import { dinero } from '../../../domain/dinero';
 import { EscalaDto, EscalaParcialDto, PrendaDto, PrendaParcialDto, ZonaDto, ZonaParcialDto } from '../dto/dtos';
+import { Auditar } from '../auditoria.interceptor';
 import { Roles, Usuario } from '../guards/auth';
 import { escalaJson, prendaJson, zonaJson } from '../presentadores';
 
@@ -26,6 +27,7 @@ export class CatalogoController {
 
   @Post('prendas')
   @Roles(ROLES.ADMIN)
+  @Auditar('PRENDA_CREADA', 'prenda')
   async crearPrenda(@Body() d: PrendaDto) {
     return prendaJson(
       await this.uc.crearPrenda({
@@ -38,6 +40,7 @@ export class CatalogoController {
 
   @Patch('prendas/:id')
   @Roles(ROLES.ADMIN)
+  @Auditar('PRENDA_EDITADA', 'prenda')
   @ApiOperation({ summary: 'Edita la prenda; { "estado": false } la desactiva' })
   async editarPrenda(@Param('id', ParseIntPipe) id: number, @Body() d: PrendaParcialDto) {
     return prendaJson(
@@ -51,6 +54,7 @@ export class CatalogoController {
 
   @Post('zonas')
   @Roles(ROLES.ADMIN)
+  @Auditar('ZONA_CREADA', 'zona')
   async crearZona(@Body() d: ZonaDto) {
     return zonaJson(
       await this.uc.crearZona({
@@ -63,6 +67,7 @@ export class CatalogoController {
 
   @Patch('zonas/:id')
   @Roles(ROLES.ADMIN)
+  @Auditar('ZONA_EDITADA', 'zona')
   @ApiOperation({ summary: 'Edita la zona; { "estado": false } la desactiva' })
   async editarZona(@Param('id', ParseIntPipe) id: number, @Body() d: ZonaParcialDto) {
     return zonaJson(
@@ -76,6 +81,7 @@ export class CatalogoController {
 
   @Post('escalas')
   @Roles(ROLES.ADMIN)
+  @Auditar('ESCALA_CREADA', 'escala')
   async crearEscala(@Body() d: EscalaDto) {
     return escalaJson(
       await this.uc.crearEscala({
@@ -89,6 +95,7 @@ export class CatalogoController {
 
   @Patch('escalas/:id')
   @Roles(ROLES.ADMIN)
+  @Auditar('ESCALA_EDITADA', 'escala')
   @ApiOperation({ summary: 'Edita la escala; { "estado": false } la desactiva' })
   async editarEscala(@Param('id', ParseIntPipe) id: number, @Body() d: EscalaParcialDto) {
     return escalaJson(

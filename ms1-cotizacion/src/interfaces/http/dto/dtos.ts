@@ -113,3 +113,23 @@ export class ReporteQueryDto {
   @ApiProperty({ example: '2026-12-01' }) @Matches(FECHA, { message: 'Formato AAAA-MM-DD' }) desde: string;
   @ApiProperty({ example: '2026-12-31' }) @Matches(FECHA, { message: 'Formato AAAA-MM-DD' }) hasta: string;
 }
+
+export class AuditoriaQueryDto {
+  @ApiPropertyOptional({ example: 'PAGO_REGISTRADO' })
+  @IsOptional()
+  @Matches(/^[A-Z_]{3,40}$/, { message: 'Acción inválida' })
+  accion?: string;
+
+  @ApiPropertyOptional({ description: 'Id del pedido, prenda, zona o escala' })
+  @IsOptional()
+  @Matches(/^[0-9a-fA-F-]{1,40}$/, { message: 'Id inválido' })
+  idRecurso?: string;
+
+  @ApiPropertyOptional({ default: 50, maximum: 200 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(200)
+  limite?: number;
+}
