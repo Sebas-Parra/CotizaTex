@@ -15,23 +15,26 @@ export default function Encargados() {
   }, []);
   useEffect(cargar, [cargar]);
 
-  async function accion(fn: () => Promise<unknown>, mensaje: string) {
+  async function accion(fn: () => Promise<unknown>, mensaje: string): Promise<boolean> {
     setError(null);
     setAviso(null);
     try {
       await fn();
       setAviso(mensaje);
       cargar();
+      return true;
     } catch (e) {
       setError(mensajeError(e));
+      return false;
     }
   }
 
-  function crear(e: FormEvent<HTMLFormElement>) {
+  async function crear(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const datos = Object.fromEntries(new FormData(form));
-    void accion(() => api('auth/encargados', { method: 'POST', json: datos }), `Cuenta creada. Enviamos el enlace de activación a ${datos.correo}.`).then(() => form.reset());
+    const ok = await accion(() => api('auth/encargados', { method: 'POST', json: datos }), `Cuenta creada. Enviamos el enlace de activación a ${datos.correo}.`);
+    if (ok) form.reset();
   }
 
   return (

@@ -42,7 +42,7 @@ def imagen(usuario: UsuarioDep, ms1: ClienteMS1Dep, db: DbDep, id_generacion: uu
     return Response(
         content=contenido,
         media_type=tipo,
-        headers={"Cache-Control": "private, max-age=300"},
+        headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"},
     )
 
 

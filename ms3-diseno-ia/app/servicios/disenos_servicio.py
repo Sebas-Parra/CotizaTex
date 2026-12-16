@@ -151,7 +151,11 @@ def obtener_archivo_diseno(
     ms1.obtener_pedido(usuario, str(diseno.id_pedido))
     tipo = "image/png" if diseno.url_archivo.endswith(".png") else "image/jpeg"
     extension = diseno.url_archivo.rsplit(".", 1)[-1]
-    return almacen.leer(diseno.url_archivo), tipo, extension
+    try:
+        contenido = almacen.leer(diseno.url_archivo)
+    except FileNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
+    return contenido, tipo, extension
 
 
 def actualizar_configuracion_servicio(

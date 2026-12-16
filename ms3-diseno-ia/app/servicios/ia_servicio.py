@@ -128,7 +128,11 @@ def obtener_imagen_generacion_servicio(
     g = _generacion_completada(db, id_generacion)
     ms1.obtener_pedido(usuario, str(g.id_pedido))
     tipo = "image/png" if g.url_resultado and g.url_resultado.endswith(".png") else "image/jpeg"
-    return almacen.leer(g.url_resultado or ""), tipo
+    try:
+        contenido = almacen.leer(g.url_resultado or "")
+    except FileNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
+    return contenido, tipo
 
 
 def usar_generacion_servicio(
@@ -142,10 +146,14 @@ def usar_generacion_servicio(
     g = _generacion_completada(db, id_generacion)
     pedido = pedido_propio_editable(ms1, usuario, str(g.id_pedido))
     validar_detalle(pedido, str(entrada.id_detalle), entrada.id_zona)
+    try:
+        datos = almacen.leer(g.url_resultado or "")
+    except FileNotFoundError as e:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
     diseno = registrar_diseno(
         db,
         s,
-        datos=almacen.leer(g.url_resultado or ""),
+        datos=datos,
         id_pedido=g.id_pedido,
         id_detalle=entrada.id_detalle,
         id_zona=entrada.id_zona,

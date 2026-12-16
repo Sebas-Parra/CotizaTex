@@ -18,7 +18,7 @@ export default function CatalogoAdmin() {
   }, []);
   useEffect(cargar, [cargar]);
 
-  async function guardar(recurso: Recurso, id: number | null, cuerpo: Record<string, unknown>, mensaje: string) {
+  async function guardar(recurso: Recurso, id: number | null, cuerpo: Record<string, unknown>, mensaje: string): Promise<boolean> {
     setError(null);
     setAviso(null);
     try {
@@ -26,16 +26,19 @@ export default function CatalogoAdmin() {
       setAviso(mensaje);
       setEditando(null);
       cargar();
+      return true;
     } catch (e) {
       setError(mensajeError(e));
+      return false;
     }
   }
 
   function enviar(recurso: Recurso, id: number | null, conversor: (d: FormData) => Record<string, unknown>) {
-    return (e: FormEvent<HTMLFormElement>) => {
+    return async (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const form = e.currentTarget;
-      void guardar(recurso, id, conversor(new FormData(form)), id ? 'Cambios guardados.' : 'Elemento creado.').then(() => !id && form.reset());
+      const ok = await guardar(recurso, id, conversor(new FormData(form)), id ? 'Cambios guardados.' : 'Elemento creado.');
+      if (ok && !id) form.reset();
     };
   }
 
