@@ -1,14 +1,13 @@
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { COOKIE_TOKEN, inicioDe, leerToken } from '@/lib/sesion';
+import { baseDeServicio } from '@/lib/servicios';
 
 export const dynamic = 'force-dynamic';
-const BASE = process.env.API_INTERNAL_URL ?? 'http://localhost:8080';
 
-/** Inicia sesión en MS2 y guarda el JWT en una cookie httpOnly (el navegador nunca lo lee). */
 export async function POST(req: NextRequest) {
   const cuerpo = await req.text();
-  const resp = await fetch(`${BASE}/api/auth/login`, {
+  const resp = await fetch(`${baseDeServicio('auth')}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: cuerpo,

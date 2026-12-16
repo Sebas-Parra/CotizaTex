@@ -1,21 +1,18 @@
 import { NextRequest } from 'next/server';
 import { COOKIE_TOKEN } from '@/lib/sesion';
+import { baseDeServicio, type Servicio } from '@/lib/servicios';
 
 export const dynamic = 'force-dynamic';
-const BASE = process.env.API_INTERNAL_URL ?? 'http://localhost:8080';
-const SERVICIOS = new Set(['auth', 'cotizacion', 'diseno']);
+const SERVICIOS = new Set<Servicio>(['auth', 'cotizacion', 'diseno']);
 const CABECERAS_RESPUESTA = ['content-type', 'content-disposition', 'cache-control'];
 
-/**
- * BFF: reenvía /bff/{servicio}/... al gateway (/api/{servicio}/...) agregando el JWT
- * guardado en la cookie httpOnly como cabecera Authorization.
- */
 async function reenviar(req: NextRequest, { params }: { params: { ruta: string[] } }) {
   const [servicio] = params.ruta;
-  if (!SERVICIOS.has(servicio) || params.ruta.some((p) => p === '..')) {
+  if (!SERVICIOS.has(servicio as Servicio) || params.ruta.some((p) => p === '..')) {
     return Response.json({ mensaje: 'Ruta no permitida' }, { status: 404 });
   }
-  const url = `${BASE}/api/${params.ruta.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
+  const base = baseDeServicio(servicio as Servicio);
+  const url = `${base}/api/${params.ruta.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;
   const headers = new Headers();
   const tipo = req.headers.get('content-type');
   if (tipo) headers.set('content-type', tipo);
@@ -23,17 +20,17 @@ async function reenviar(req: NextRequest, { params }: { params: { ruta: string[]
   if (token) headers.set('authorization', `Bearer ${token}`);
 
   const conCuerpo = !['GET', 'HEAD'].includes(req.method);
+  const opciones: RequestInit & { duplex?: 'half' } = {
+    method: req.method,
+    headers,
+    body: conCuerpo ? req.body : undefined,
+    cache: 'no-store',
+    redirect: 'manual',
+    duplex: conCuerpo ? 'half' : undefined,
+  };
   let resp: Response;
   try {
-    resp = await fetch(url, {
-      method: req.method,
-      headers,
-      body: conCuerpo ? req.body : undefined,
-      cache: 'no-store',
-      redirect: 'manual',
-      // @ts-expect-error: necesario en Node para reenviar el cuerpo como stream
-      duplex: conCuerpo ? 'half' : undefined,
-    });
+    resp = await fetch(url, opciones);
   } catch {
     return Response.json({ mensaje: 'Servicio no disponible, intenta en unos segundos' }, { status: 503 });
   }
