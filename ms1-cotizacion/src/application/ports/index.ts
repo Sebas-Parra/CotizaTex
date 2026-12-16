@@ -11,6 +11,8 @@ export interface UsuarioActual {
   id: string;
   email: string;
   roles: string[];
+  /** JWT original, para reenviarlo a otro microservicio en nombre del usuario. */
+  token?: string;
 }
 
 export interface FiltroPedidos {
@@ -60,6 +62,14 @@ export interface CatalogoRepositorio {
   actualizarEscala(id: number, datos: Partial<DatosEscala>): Promise<EscalaDescuento>;
   existeNombrePrenda(nombre: string, excluirId?: number): Promise<boolean>;
   existeNombreZona(nombre: string, excluirId?: number): Promise<boolean>;
+}
+
+/**
+ * Diagrama de estados (Borrador → Por revisar): el pedido debe tener un Diseño_Prenda validado.
+ * Lo consulta en MS3 con el token del usuario; lanza ServicioNoDisponibleError si MS3 no responde.
+ */
+export interface VerificadorDisenos {
+  tieneDisenos(idPedido: string, token: string): Promise<boolean>;
 }
 
 /** Correos al cliente (RF-06, RF-10). Las implementaciones no deben lanzar errores. */
@@ -112,4 +122,5 @@ export const TOKENS = {
   GeneradorPdf: Symbol('GeneradorPdf'),
   Reloj: Symbol('Reloj'),
   Bitacora: Symbol('Bitacora'),
+  VerificadorDisenos: Symbol('VerificadorDisenos'),
 } as const;

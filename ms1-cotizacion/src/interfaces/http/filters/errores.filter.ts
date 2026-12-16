@@ -8,6 +8,7 @@ const ESTADOS: Record<CodigoError, number> = {
   CONFLICTO: HttpStatus.CONFLICT,
   REGLA_NEGOCIO: HttpStatus.UNPROCESSABLE_ENTITY,
   ACCESO_DENEGADO: HttpStatus.FORBIDDEN,
+  NO_DISPONIBLE: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
 /** Traduce los errores de dominio y de Nest a un cuerpo uniforme { statusCode, mensaje, detalles? }. */

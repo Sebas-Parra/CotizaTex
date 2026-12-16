@@ -39,6 +39,7 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
   beforeEach(async () => {
     ctx.reloj.desplazamientoMs = 0;
     jest.clearAllMocks();
+    ctx.disenos.tieneDisenos.mockResolvedValue(true);
   });
 
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
@@ -208,6 +209,19 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
       .set(auth(tAdmin))
       .send({ tipo: 'ANTICIPO', monto: '218.50', medio: 'EFECTIVO' })
       .expect(422);
+  });
+
+  it('solicitar cotización sin diseño → 422; MS3 recibe el token del cliente', async () => {
+    const creado = await http.post(`${API}/pedidos`).set(auth(tCliente)).send(PEDIDO_OBLIGATORIO).expect(201);
+    ctx.disenos.tieneDisenos.mockResolvedValueOnce(false);
+    const r = await http
+      .post(`${API}/pedidos/${creado.body.idPedido}/solicitar-revision`)
+      .set(auth(tCliente))
+      .expect(422);
+    expect(r.body.mensaje).toContain('diseño');
+    expect(ctx.disenos.tieneDisenos).toHaveBeenCalledWith(creado.body.idPedido, tCliente);
+    const p = await http.get(`${API}/pedidos/${creado.body.idPedido}`).set(auth(tCliente)).expect(200);
+    expect(p.body.estado).toBe('Borrador');
   });
 
   it('transiciones inválidas → 409', async () => {

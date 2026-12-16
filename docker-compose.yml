@@ -96,6 +96,7 @@ services:
       JWKS_URL: http://ms2-auth:8081/api/auth/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-cotizatex-auth}
       AUTH_INTERNAL_URL: http://ms2-auth:8081/api/auth
+      DISENO_URL: http://ms3-diseno-ia:8000/api/diseno
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

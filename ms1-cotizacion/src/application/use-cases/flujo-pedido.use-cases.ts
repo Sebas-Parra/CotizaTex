@@ -1,17 +1,26 @@
 import { Dinero } from '../../domain/dinero';
+import { ReglaNegocioError } from '../../domain/errores';
 import { EstadoPedido, NombreEstado } from '../../domain/estado-pedido';
 import { MedioPago, Pedido, TipoPago } from '../../domain/pedido';
-import { GeneradorPdf, Notificador, PedidoRepositorio, Reloj, UsuarioActual } from '../ports';
+import { GeneradorPdf, Notificador, PedidoRepositorio, Reloj, UsuarioActual, VerificadorDisenos } from '../ports';
 import { cargarPedido, verificarDueno, verificarLectura } from './comun';
 
 /** Borrador → Por revisar (lo hace el cliente al terminar su pedido). */
 export class SolicitarRevision {
-  constructor(private readonly pedidos: PedidoRepositorio) {}
+  constructor(
+    private readonly pedidos: PedidoRepositorio,
+    private readonly disenos: VerificadorDisenos,
+  ) {}
 
   async ejecutar(usuario: UsuarioActual, idPedido: string): Promise<Pedido> {
     const pedido = await cargarPedido(this.pedidos, idPedido);
     verificarDueno(pedido, usuario);
-    pedido.solicitarRevision();
+    pedido.solicitarRevision(); // valida la transición antes de consultar a MS3
+    if (!(await this.disenos.tieneDisenos(idPedido, usuario.token ?? ''))) {
+      throw new ReglaNegocioError(
+        'Agrega al menos un diseño validado (subido o generado con IA) antes de solicitar la cotización',
+      );
+    }
     return this.pedidos.guardar(pedido);
   }
 }

@@ -43,7 +43,7 @@ export class AuthGuard implements CanActivate {
     const [tipo, token] = (req.headers.authorization ?? '').split(' ');
     if (tipo !== 'Bearer' || !token) throw new UnauthorizedException('Falta el token de acceso');
     try {
-      req.usuario = await this.verificador.verificar(token);
+      req.usuario = { ...(await this.verificador.verificar(token)), token };
     } catch {
       throw new UnauthorizedException('Token inválido o expirado');
     }
