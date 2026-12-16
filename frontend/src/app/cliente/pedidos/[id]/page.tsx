@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { DisenosPedido } from '@/components/DisenosPedido';
+import { HistorialPagos } from '@/components/HistorialPagos';
 import { ResumenPedido } from '@/components/ResumenPedido';
 import { Alerta, Cargando, InsigniaEstado, Titulo } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
@@ -123,19 +124,7 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
           <DisenosPedido pedido={pedido} />
         </section>
 
-        {pedido.pagos.length > 0 && (
-          <section className="tarjeta">
-            <h2 className="mb-3">Pagos registrados</h2>
-            <ul className="divide-y divide-piedra/40 text-sm">
-              {pedido.pagos.map((p) => (
-                <li key={p.idPago} className="flex justify-between py-2">
-                  <span>{p.tipo === 'ANTICIPO' ? 'Anticipo' : 'Saldo'} · {p.medio.toLowerCase()} · {fecha(p.fecha)}</span>
-                  <span className="font-semibold tabular-nums">{usd(p.monto)}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <HistorialPagos pagos={pedido.pagos} titulo="Pagos registrados" />
       </div>
     </>
   );

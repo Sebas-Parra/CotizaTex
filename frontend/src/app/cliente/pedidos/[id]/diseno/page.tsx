@@ -147,8 +147,9 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
           {pestana === 'subir' ? (
             <form onSubmit={subir} className="space-y-4">
               <div>
-                <label htmlFor="archivo" className="etiqueta">Imagen para «{nombreZona}» (PNG o JPG, máx. 10 MB)</label>
+                <label htmlFor="archivo" className="etiqueta">Imagen para «{nombreZona}»</label>
                 <input id="archivo" name="archivo" type="file" accept="image/png,image/jpeg" disabled={!editable} className="campo file:mr-3 file:rounded-lg file:border-0 file:bg-arena file:px-3 file:py-1.5 file:font-semibold" />
+                <p className="mt-1 text-xs text-cafe-medio">Formatos PNG o JPG hasta 10 MB.</p>
               </div>
               <div>
                 <label htmlFor="ancho" className="etiqueta">Ancho de impresión: {ancho} cm</label>
@@ -226,7 +227,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
           <h2>Diseño de «{nombreZona}»</h2>
           {disenoZona ? (
             <>
-              <img src={urlBff(disenoZona.url)} alt={`Diseño ${nombreZona}`} className="aspect-square w-full rounded-xl bg-[conic-gradient(#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] object-contain" />
+              <img src={urlBff(disenoZona.url)} alt={`Diseño ${nombreZona}`} className="aspect-square w-full rounded-xl fondo-cuadricula object-contain" />
               <p className="text-sm">
                 {disenoZona.ancho_px}×{disenoZona.alto_px} px · {disenoZona.resolucion_dpi} ppp a {disenoZona.ancho_impresion_cm} cm
               </p>

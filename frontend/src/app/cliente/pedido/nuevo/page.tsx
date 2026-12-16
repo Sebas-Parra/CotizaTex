@@ -177,14 +177,14 @@ export default function ArmaTuPedido() {
           <div className="tarjeta">
             <Camiseta vista="Frente" color={hexDeColor(color)} className="mx-auto w-40" />
             <h2 className="mt-2">Tu cotización</h2>
-            <p className="mb-3 text-xs text-cafe-medio">Calculada por el servidor {calculando && '· actualizando…'}</p>
+            <p className="mb-3 text-xs text-cafe-medio">Cálculo automático {calculando && '· actualizando…'}</p>
             {cotizacion ? (
               <div className="divide-y divide-piedra/40">
-                <Dato etiqueta={`Subtotal (${cotizacion.cantidadTotal} u.)`} valor={usd(cotizacion.subtotal)} />
+                <Dato etiqueta="Subtotal" valor={usd(cotizacion.subtotal)} />
                 <Dato etiqueta={`Descuento ${cotizacion.porcentajeDescuento} %`} valor={`− ${usd(cotizacion.descuento)}`} />
                 <Dato etiqueta="IVA 15 %" valor={usd(cotizacion.iva)} />
                 <Dato etiqueta="Total" valor={usd(cotizacion.total)} fuerte />
-                <Dato etiqueta="Anticipo (50 %)" valor={usd(cotizacion.anticipoMinimo)} />
+                <Dato etiqueta="Anticipo mínimo" valor={usd(cotizacion.anticipoMinimo)} />
               </div>
             ) : (
               <p className="text-sm text-cafe-medio">Elige al menos una talla con cantidad y una zona.</p>

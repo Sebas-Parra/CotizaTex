@@ -7,6 +7,17 @@ import type { Catalogo, Escala, Prenda, Zona } from '@/lib/tipos';
 
 type Recurso = 'prendas' | 'zonas' | 'escalas';
 
+function Estado({ activo, onClick }: { activo: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${activo ? 'bg-emerald-50 text-emerald-900 ring-emerald-300' : 'bg-stone-100 text-stone-600 ring-stone-300'}`}
+    >
+      {activo ? 'Activo · desactivar' : 'Inactivo · activar'}
+    </button>
+  );
+}
+
 export default function CatalogoAdmin() {
   const [cat, setCat] = useState<Catalogo | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,12 +82,6 @@ export default function CatalogoAdmin() {
   }
 
   if (!cat) return error ? <Alerta>{error}</Alerta> : <Cargando />;
-
-  const Estado = ({ activo, onClick }: { activo: boolean; onClick: () => void }) => (
-    <button onClick={onClick} className={`rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${activo ? 'bg-emerald-50 text-emerald-900 ring-emerald-300' : 'bg-stone-100 text-stone-600 ring-stone-300'}`}>
-      {activo ? 'Activo · desactivar' : 'Inactivo · activar'}
-    </button>
-  );
 
   const prenda = (d: FormData) => ({ nombrePrenda: d.get('nombre'), precioBase: d.get('precio') });
   const zona = (d: FormData) => ({ nombreZona: d.get('nombre'), recargoPrecio: d.get('precio') });

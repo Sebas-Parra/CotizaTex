@@ -15,7 +15,7 @@ function Verificacion() {
     if (hecho.current) return;
     hecho.current = true;
     if (!token) {
-      setEstado({ ok: false, mensaje: 'El enlace no contiene un token.' });
+      setEstado({ ok: false, mensaje: 'El enlace de verificación es inválido.' });
       return;
     }
     api<{ mensaje: string }>(`auth/verificar?token=${encodeURIComponent(token)}`)

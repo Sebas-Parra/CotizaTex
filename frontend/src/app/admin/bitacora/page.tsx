@@ -32,8 +32,49 @@ const ACCIONES: Record<string, string> = {
   ESCALA_EDITADA: 'Escala editada',
 };
 
-const resumen = (d: Record<string, unknown> | null) =>
-  d ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '—';
+const ROLES_ETIQUETA: Record<string, string> = {
+  ADMIN: 'Administrador',
+  CLIENTE: 'Cliente',
+  PRODUCCION: 'Producción',
+  SISTEMA: 'Sistema',
+};
+
+const ELEMENTOS_ETIQUETA: Record<string, string> = {
+  pedido: 'Pedido',
+  prenda: 'Prenda',
+  zona: 'Zona',
+  escala: 'Escala',
+};
+
+const CLAVES_DETALLE: Record<string, string> = {
+  estado: 'Estado',
+  tipo: 'Tipo',
+  monto: 'Monto',
+  medio: 'Medio',
+  nombrePrenda: 'Prenda',
+  precioBase: 'Precio base',
+  nombreZona: 'Zona',
+  recargoPrecio: 'Recargo',
+  cantidadMinima: 'Mínimo',
+  cantidadMaxima: 'Máximo',
+  porcentaje: 'Descuento',
+  revisados: 'Revisados',
+};
+
+function formatearRol(rol: string): string {
+  return rol
+    .split(',')
+    .map((r) => ROLES_ETIQUETA[r.trim()] ?? r.trim())
+    .join(', ');
+}
+
+function resumen(d: Record<string, unknown> | null): string {
+  if (!d) return '—';
+  const partes = Object.entries(d)
+    .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
+    .map(([k, v]) => `${CLAVES_DETALLE[k] ?? k}: ${k === 'porcentaje' ? `${v} %` : String(v)}`);
+  return partes.length > 0 ? partes.join(' · ') : '—';
+}
 
 export default function Bitacora() {
   const [eventos, setEventos] = useState<Evento[] | null>(null);
@@ -80,36 +121,33 @@ export default function Bitacora() {
         </Vacio>
       )}
       {eventos && eventos.length > 0 && (
-        <div className="tarjeta overflow-x-auto p-0">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-arena/60 text-cafe-medio">
+        <div className="tarjeta overflow-x-auto p-0 sm:p-0">
+          <table className="tabla min-w-[640px]">
+            <thead>
               <tr>
-                <th className="px-4 py-3 font-medium">Fecha y hora</th>
-                <th className="px-4 py-3 font-medium">Acción</th>
-                <th className="px-4 py-3 font-medium">Responsable</th>
-                <th className="px-4 py-3 font-medium">Recurso</th>
-                <th className="px-4 py-3 font-medium">Datos</th>
+                <th>Fecha y hora</th>
+                <th>Acción</th>
+                <th>Responsable</th>
+                <th>Elemento</th>
+                <th>Detalle</th>
               </tr>
             </thead>
             <tbody>
               {eventos.map((e) => (
-                <tr key={e.idAuditoria} className="border-b border-arena/30 align-top last:border-0">
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fecha(e.fecha, true)}</td>
-                  <td className="px-4 py-3 font-medium">{ACCIONES[e.accion] ?? e.accion}</td>
-                  <td className="px-4 py-3">
-                    {e.rol}
-                    {e.idUsuario && <span className="block text-xs text-cafe-medio">{e.idUsuario.slice(0, 8)}</span>}
-                  </td>
-                  <td className="px-4 py-3">
+                <tr key={e.idAuditoria}>
+                  <td className="whitespace-nowrap tabular-nums">{fecha(e.fecha, true)}</td>
+                  <td className="font-medium">{ACCIONES[e.accion] ?? e.accion}</td>
+                  <td>{formatearRol(e.rol)}</td>
+                  <td>
                     {e.recurso === 'pedido' && e.idRecurso ? (
                       <Link className="underline" href={`/admin/pedidos/${e.idRecurso}`}>
-                        Pedido {e.idRecurso.slice(0, 8)}
+                        Pedido #{e.idRecurso.slice(0, 8).toUpperCase()}
                       </Link>
                     ) : (
-                      `${e.recurso} ${e.idRecurso ?? ''}`
+                      ELEMENTOS_ETIQUETA[e.recurso] ?? e.recurso
                     )}
                   </td>
-                  <td className="max-w-xs break-words px-4 py-3 text-cafe-medio">{resumen(e.detalle)}</td>
+                  <td className="max-w-xs break-words text-cafe-medio">{resumen(e.detalle)}</td>
                 </tr>
               ))}
             </tbody>

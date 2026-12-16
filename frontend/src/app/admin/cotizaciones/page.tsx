@@ -48,7 +48,7 @@ export default function Cotizaciones() {
   async function vencer() {
     try {
       const r = await api<{ revisados: number; vencidos: string[] }>('cotizacion/tareas/vencer-cotizaciones', { method: 'POST' });
-      setAviso(`Tarea de vencimiento: ${r.revisados} revisadas, ${r.vencidos.length} vencidas.`);
+      setAviso(`Revisión completada: ${r.revisados} revisadas, ${r.vencidos.length} vencidas.`);
       await cargar();
     } catch (e) {
       setError(mensajeError(e));
@@ -58,8 +58,8 @@ export default function Cotizaciones() {
   return (
     <>
       <Titulo titulo="Cotizaciones" subtitulo="Revisa los pedidos y envía la cotización al cliente.">
-        <button className="btn-secundario" onClick={vencer} title="La tarea se ejecuta sola cada día a las 00:05">
-          Ejecutar vencimiento ahora
+        <button className="btn-secundario" onClick={vencer}>
+          Revisar vencimientos
         </button>
       </Titulo>
       <div className="space-y-4">

@@ -21,11 +21,11 @@ const CAMPOS: Array<{ nombre: string; etiqueta: string; tipo?: string; auto?: st
   { nombre: 'nombres', etiqueta: 'Nombres', auto: 'given-name' },
   { nombre: 'apellidos', etiqueta: 'Apellidos', auto: 'family-name' },
   { nombre: 'cedulaIdentidad', etiqueta: 'Cédula de identidad', auto: 'off' },
-  { nombre: 'telefono', etiqueta: 'Teléfono (opcional)', tipo: 'tel', auto: 'tel', opcional: true },
-  { nombre: 'direccion', etiqueta: 'Dirección (opcional)', auto: 'street-address', opcional: true, ancho: true },
+  { nombre: 'telefono', etiqueta: 'Teléfono', tipo: 'tel', auto: 'tel', opcional: true },
+  { nombre: 'direccion', etiqueta: 'Dirección', auto: 'street-address', opcional: true, ancho: true },
   { nombre: 'nombreUsuario', etiqueta: 'Nombre de usuario', auto: 'username' },
   { nombre: 'correo', etiqueta: 'Correo electrónico', tipo: 'email', auto: 'email' },
-  { nombre: 'contrasena', etiqueta: 'Contraseña (8+ caracteres, letras y números)', tipo: 'password', auto: 'new-password', ancho: true },
+  { nombre: 'contrasena', etiqueta: 'Contraseña', tipo: 'password', auto: 'new-password', ancho: true },
 ];
 
 export default function Registro() {
@@ -64,7 +64,6 @@ export default function Registro() {
         <p>
           Enviamos un enlace de verificación a <strong>{correoEnviado}</strong>. Es válido por 24 horas.
         </p>
-        <p className="text-sm text-cafe-medio">En el entorno local, los correos se ven en Mailpit.</p>
         <Link href="/login" className="btn-secundario">Ir a iniciar sesión</Link>
       </div>
     );

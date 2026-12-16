@@ -115,7 +115,7 @@ export default function Encargados() {
             ['nombres', 'Nombres'],
             ['apellidos', 'Apellidos'],
             ['cedulaIdentidad', 'Cédula'],
-            ['telefono', 'Teléfono (opcional)'],
+            ['telefono', 'Teléfono'],
             ['nombreUsuario', 'Nombre de usuario'],
             ['correo', 'Correo'],
           ].map(([n, t]) => (

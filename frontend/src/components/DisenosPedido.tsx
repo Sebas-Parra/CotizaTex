@@ -24,7 +24,7 @@ export function DisenosPedido({ pedido, compacto = false }: { pedido: Pedido; co
     <ul className={`grid gap-3 ${compacto ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'}`}>
       {disenos.map((d) => (
         <li key={d.id_diseno} className="rounded-xl border border-piedra/60 bg-crema/50 p-2 text-xs">
-          <img src={urlBff(d.url)} alt={`Diseño ${zonas.get(d.id_zona) ?? ''}`} className="aspect-square w-full rounded-lg bg-[conic-gradient(#eee_25%,#fff_0_50%,#eee_0_75%,#fff_0)] bg-[length:16px_16px] object-contain" />
+          <img src={urlBff(d.url)} alt={`Diseño ${zonas.get(d.id_zona) ?? ''}`} className="aspect-square w-full rounded-lg fondo-cuadricula object-contain" />
           <p className="mt-1 font-semibold">{zonas.get(d.id_zona) ?? `Zona ${d.id_zona}`}</p>
           {!compacto && (
             <p className="text-cafe-medio">

@@ -136,11 +136,11 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
                 </p>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <label>
-                    <span className="etiqueta">Horizontal (%)</span>
+                    <span className="etiqueta">Posición horizontal</span>
                     <input type="number" className="campo" min={0} max={100} value={actual.x} disabled={!editable} onChange={(e) => cambiar({ x: Number(e.target.value) })} />
                   </label>
                   <label>
-                    <span className="etiqueta">Vertical (%)</span>
+                    <span className="etiqueta">Posición vertical</span>
                     <input type="number" className="campo" min={0} max={100} value={actual.y} disabled={!editable} onChange={(e) => cambiar({ y: Number(e.target.value) })} />
                   </label>
                 </div>
