@@ -18,6 +18,7 @@ export interface FiltroPedidos {
   estados?: NombreEstado[];
   desde?: Date;
   hasta?: Date;
+  hastaExclusivo?: Date;
 }
 
 export interface PedidoRepositorio {

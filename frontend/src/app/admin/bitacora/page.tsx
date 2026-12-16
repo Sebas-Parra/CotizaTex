@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
-import { api, mensajeError } from '@/lib/api';
+import { api, fecha, mensajeError } from '@/lib/api';
 
 interface Evento {
   idAuditoria: number;
@@ -31,9 +31,6 @@ const ACCIONES: Record<string, string> = {
   ESCALA_CREADA: 'Escala creada',
   ESCALA_EDITADA: 'Escala editada',
 };
-
-const fechaHora = (f: string) =>
-  new Date(f).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'medium' });
 
 const resumen = (d: Record<string, unknown> | null) =>
   d ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '—';
@@ -72,7 +69,16 @@ export default function Bitacora() {
       </Titulo>
       {error && <Alerta>{error}</Alerta>}
       {!eventos && !error && <Cargando />}
-      {eventos?.length === 0 && <Vacio>Todavía no hay acciones registradas.</Vacio>}
+      {eventos?.length === 0 && (
+        <Vacio>
+          <p>{accion ? 'No hay acciones para el filtro seleccionado.' : 'Todavía no hay acciones registradas.'}</p>
+          {accion && (
+            <button type="button" className="btn-secundario mt-3" onClick={() => setAccion('')}>
+              Limpiar filtros
+            </button>
+          )}
+        </Vacio>
+      )}
       {eventos && eventos.length > 0 && (
         <div className="tarjeta overflow-x-auto p-0">
           <table className="w-full min-w-[640px] text-left text-sm">
@@ -88,7 +94,7 @@ export default function Bitacora() {
             <tbody>
               {eventos.map((e) => (
                 <tr key={e.idAuditoria} className="border-b border-arena/30 align-top last:border-0">
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fechaHora(e.fecha)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fecha(e.fecha, true)}</td>
                   <td className="px-4 py-3 font-medium">{ACCIONES[e.accion] ?? e.accion}</td>
                   <td className="px-4 py-3">
                     {e.rol}

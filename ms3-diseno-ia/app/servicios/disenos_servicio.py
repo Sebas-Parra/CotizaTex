@@ -1,8 +1,9 @@
+import logging
 import uuid
 from decimal import Decimal
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import almacen
@@ -20,6 +21,8 @@ from app.imagenes import (
 from app.models import DisenoPrenda
 from app.ms1_cliente import ClienteMS1, pedido_propio_editable, validar_detalle
 from app.seguridad import Usuario
+
+log = logging.getLogger(__name__)
 
 
 def evaluar_ppp(ancho_px: int, ancho_cm: float, s: Settings) -> tuple[int, CalidadPpp]:
@@ -166,9 +169,10 @@ def actualizar_configuracion_servicio(
     id_diseno: uuid.UUID,
     cambios: ConfiguracionIn,
 ) -> DisenoOut:
-    diseno, _ = diseno_editable(db, ms1, usuario, id_diseno)
+    diseno, pedido = diseno_editable(db, ms1, usuario, id_diseno)
     ppp, _ = evaluar_ppp(diseno.ancho_px, cambios.ancho_impresion_cm, s)
     if cambios.id_zona is not None:
+        validar_detalle(pedido, str(diseno.id_detalle), cambios.id_zona)
         diseno.id_zona = cambios.id_zona
     diseno.coordenada_x = Decimal(str(round(cambios.coordenada_x, 2)))
     diseno.coordenada_y = Decimal(str(round(cambios.coordenada_y, 2)))
@@ -195,7 +199,17 @@ def quitar_fondo_servicio(
 
 
 def eliminar_diseno_servicio(db: Session, ms1: ClienteMS1, usuario: Usuario, id_diseno: uuid.UUID) -> None:
-    diseno, _ = diseno_editable(db, ms1, usuario, id_diseno)
+    diseno, pedido = diseno_editable(db, ms1, usuario, id_diseno)
+    if pedido.get("estado") == "Por revisar":
+        total = db.scalar(
+            select(func.count()).select_from(DisenoPrenda).where(DisenoPrenda.id_pedido == diseno.id_pedido)
+        ) or 0
+        if total <= 1:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "No puedes eliminar el último diseño de un pedido en revisión",
+            )
     almacen.eliminar(diseno.url_archivo)
     db.delete(diseno)
     db.commit()
+    log.info("AUDIT DISENO_ELIMINADO id_diseno=%s id_pedido=%s usuario=%s", id_diseno, diseno.id_pedido, usuario.id)

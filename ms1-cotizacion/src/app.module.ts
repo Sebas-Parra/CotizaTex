@@ -72,7 +72,7 @@ function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Pr
     casoDeUso(RegistrarPago, [PED, REL]),
     casoDeUso(CambiarEstadoProduccion, [PED, NOT]),
     casoDeUso(ObtenerPdfCotizacion, [PED, PDF]),
-    casoDeUso(VencerCotizaciones, [PED, NOT, REL]),
+    casoDeUso(VencerCotizaciones, [PED, NOT, REL, TOKENS.Bitacora]),
     casoDeUso(GenerarReporteVentas, [PED]),
     casoDeUso(GestionarCatalogo, [CAT]),
     casoDeUso(ConsultarAuditoria, [TOKENS.Bitacora]),

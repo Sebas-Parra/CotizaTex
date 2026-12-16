@@ -30,7 +30,7 @@ class DisenoOut(BaseModel):
 
 class ConfiguracionIn(BaseModel):
 
-    id_zona: int | None = None
+    id_zona: Annotated[int | None, Field(ge=1)] = None
     coordenada_x: Annotated[float, Field(ge=0, le=100)]
     coordenada_y: Annotated[float, Field(ge=0, le=100)]
     ancho_impresion_cm: Annotated[float, Field(ge=10, le=30)]

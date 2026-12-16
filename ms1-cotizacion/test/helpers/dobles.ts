@@ -41,6 +41,7 @@ export class PedidoRepositorioEnMemoria implements PedidoRepositorio {
         (!filtro.idCliente || p.idCliente === filtro.idCliente) &&
         (!filtro.estados?.length || filtro.estados.includes(p.estado)) &&
         (!filtro.desde || p.fechaCreacion >= filtro.desde) &&
+        (!filtro.hastaExclusivo || p.fechaCreacion < filtro.hastaExclusivo) &&
         (!filtro.hasta || p.fechaCreacion <= filtro.hasta),
     );
   }

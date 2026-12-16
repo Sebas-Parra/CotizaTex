@@ -142,6 +142,10 @@ public class AuthService {
         return valor;
     }
 
+    void invalidarTokensPendientes(UUID idUsuario, TipoToken tipo) {
+        tokens.invalidarPendientes(idUsuario, tipo);
+    }
+
     TokenVerificacion tokenValido(String valor, TipoToken tipo) {
         TokenVerificacion token = tokens.findByToken(valor == null ? "" : valor)
                 .filter(t -> t.getTipo() == tipo)

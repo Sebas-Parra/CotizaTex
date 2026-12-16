@@ -33,8 +33,15 @@ export interface ReporteVentas {
   porDia: FilaPeriodo[];
 }
 
+const formatoDiaEcuador = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Guayaquil',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function claveDia(fecha: Date): string {
-  return fecha.toISOString().slice(0, 10);
+  return formatoDiaEcuador.format(fecha);
 }
 
 export function construirReporteVentas(pedidos: Pedido[], desde: Date, hasta: Date): ReporteVentas {

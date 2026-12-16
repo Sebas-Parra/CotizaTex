@@ -265,6 +265,9 @@ describe('Casos de uso de cotización (application)', () => {
     expect(r.totalCobrado.toFixed(2)).toBe('150.00');
     await expect(s.reporte.ejecutar(new Date('x'), FECHA_BASE)).rejects.toThrow(ValidacionError);
     await expect(s.reporte.ejecutar(FECHA_BASE, diasDespues(FECHA_BASE, -1))).rejects.toThrow(ValidacionError);
+    await expect(s.reporte.ejecutar('2026-02-31', '2026-03-01')).rejects.toThrow(ValidacionError);
+    const rIso = await s.reporte.ejecutar('2026-12-01', '2026-12-02');
+    expect(rIso.cantidadPedidos).toBe(1);
   });
 
   it('ObtenerPdfCotizacion respeta el acceso', async () => {

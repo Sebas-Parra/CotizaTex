@@ -32,7 +32,7 @@ export class AuditoriaInterceptor implements NestInterceptor {
             accion: meta.accion,
             recurso: meta.recurso,
             idUsuario: req.usuario?.id ?? null,
-            rol: req.usuario?.roles.join(',') || 'ANONIMO',
+            rol: (req.usuario?.roles.join(',') || 'ANONIMO').slice(0, 60),
             idRecurso: idRecurso(respuesta, req.params?.id),
             detalle: resumir(req.body),
           }),

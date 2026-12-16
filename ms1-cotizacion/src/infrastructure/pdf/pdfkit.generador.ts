@@ -9,7 +9,14 @@ const CAFE = '#9D795F';
 const ARENA = '#EEE6E3';
 
 const fecha = (d: Date | null) =>
-  d ? d.toLocaleDateString('es-EC', { timeZone: config.zonaHoraria, dateStyle: 'medium' }) : '-';
+  d
+    ? d.toLocaleDateString('es-EC', {
+        timeZone: config.zonaHoraria,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : '-';
 const usd = (v: { toFixed(n: number): string }) => `$${v.toFixed(2)}`;
 
 @Injectable()

@@ -1,5 +1,5 @@
 import { EstadoPedido } from '../../domain/estado-pedido';
-import { Notificador, PedidoRepositorio, Reloj } from '../ports';
+import { Bitacora, Notificador, PedidoRepositorio, Reloj } from '../ports';
 
 export interface ResultadoVencimiento {
   revisados: number;
@@ -11,6 +11,7 @@ export class VencerCotizaciones {
     private readonly pedidos: PedidoRepositorio,
     private readonly notificador: Notificador,
     private readonly reloj: Reloj,
+    private readonly bitacora?: Bitacora,
   ) {}
 
   async ejecutar(): Promise<ResultadoVencimiento> {
@@ -25,6 +26,18 @@ export class VencerCotizaciones {
       }
     }
     await Promise.allSettled(guardados.map((g) => this.notificador.cotizacionVencida(g)));
-    return { revisados: candidatos.length, vencidos: guardados.map((g) => g.idPedido as string) };
+    const vencidos = guardados.map((g) => g.idPedido as string);
+    if (this.bitacora && vencidos.length > 0) {
+      await this.bitacora.registrarLote(
+        vencidos.map((id) => ({
+          accion: 'COTIZACION_VENCIDA',
+          recurso: 'pedido',
+          idRecurso: id,
+          idUsuario: null,
+          rol: 'SISTEMA',
+        })),
+      );
+    }
+    return { revisados: candidatos.length, vencidos };
   }
 }

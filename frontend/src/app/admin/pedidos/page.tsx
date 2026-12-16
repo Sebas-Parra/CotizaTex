@@ -37,7 +37,16 @@ export default function PedidosAdmin() {
       </Titulo>
       {error && <Alerta>{error}</Alerta>}
       {!pedidos && !error && <Cargando />}
-      {pedidos?.length === 0 && <Vacio>No hay pedidos con ese filtro.</Vacio>}
+      {pedidos?.length === 0 && (
+        <Vacio>
+          <p>No hay pedidos con ese filtro.</p>
+          {filtro && (
+            <button type="button" className="btn-secundario mt-3" onClick={() => setFiltro('')}>
+              Limpiar filtros
+            </button>
+          )}
+        </Vacio>
+      )}
       {pedidos && pedidos.length > 0 && (
         <div className="tarjeta overflow-x-auto p-0 sm:p-0">
           <table className="tabla min-w-[640px]">

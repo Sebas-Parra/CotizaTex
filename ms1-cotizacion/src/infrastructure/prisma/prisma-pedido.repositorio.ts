@@ -144,11 +144,11 @@ export class PrismaPedidoRepositorio implements PedidoRepositorio {
       where: {
         ...(filtro.idCliente ? { idCliente: filtro.idCliente } : {}),
         ...(filtro.estados?.length ? { idEstado: { in: filtro.estados.map(idEstado) } } : {}),
-        ...(filtro.desde || filtro.hasta
+        ...(filtro.desde || filtro.hasta || filtro.hastaExclusivo
           ? {
               fechaCreacion: {
                 ...(filtro.desde ? { gte: filtro.desde } : {}),
-                ...(filtro.hasta ? { lte: filtro.hasta } : {}),
+                ...(filtro.hastaExclusivo ? { lt: filtro.hastaExclusivo } : filtro.hasta ? { lte: filtro.hasta } : {}),
               },
             }
           : {}),

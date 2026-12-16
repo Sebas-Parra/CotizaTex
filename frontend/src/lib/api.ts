@@ -37,14 +37,30 @@ export const urlBff = (url: string) => url.replace(/^\/api\//, '/bff/');
 export const usd = (n: number) =>
   new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(n);
 
+const formatoFecha = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'America/Guayaquil',
+});
+
+const formatoFechaHora = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'America/Guayaquil',
+});
+
 export const fecha = (iso: string | null | undefined, conHora = false) =>
-  iso
-    ? new Intl.DateTimeFormat('es-EC', {
-        dateStyle: 'medium',
-        ...(conHora ? { timeStyle: 'short' } : {}),
-        timeZone: 'America/Guayaquil',
-      }).format(new Date(iso))
-    : '—';
+  iso ? (conHora ? formatoFechaHora : formatoFecha).format(new Date(iso)).replace(',', '') : '—';
+
+export function fechaCorta(yyyyMmDd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(yyyyMmDd);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : yyyyMmDd;
+}
 
 export const codigo = (id: string) => id.slice(0, 8).toUpperCase();
 

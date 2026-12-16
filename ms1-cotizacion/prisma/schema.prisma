@@ -113,7 +113,7 @@ model Auditoria {
   idAuditoria Int      @id @default(autoincrement()) @map("id_auditoria")
   fecha       DateTime @default(now()) @db.Timestamptz(6)
   idUsuario   String?  @map("id_usuario") @db.Uuid
-  rol         String   @db.VarChar(20)
+  rol         String   @db.VarChar(60)
   accion      String   @db.VarChar(40)
   recurso     String   @db.VarChar(30)
   idRecurso   String?  @map("id_recurso") @db.VarChar(40)

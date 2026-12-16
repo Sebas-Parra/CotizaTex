@@ -6,7 +6,14 @@ import { config } from '../config';
 import { DirectorioUsuariosClient } from '../http/directorio-usuarios.client';
 
 function fecha(d: Date | null): string {
-  return d ? d.toLocaleDateString('es-EC', { timeZone: config.zonaHoraria, dateStyle: 'long' }) : '-';
+  return d
+    ? d.toLocaleDateString('es-EC', {
+        timeZone: config.zonaHoraria,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : '-';
 }
 
 export const TRANSPORTE_CORREO = Symbol('TransporteCorreo');

@@ -42,7 +42,7 @@ public class CorreoService {
         try {
             mailSender.send(msg);
         } catch (MailException e) {
-            log.error("No se pudo enviar el correo a {}: {}", para, e.getMessage());
+            log.error("No se pudo enviar el correo: {}", e.getMessage());
         }
     }
 }
