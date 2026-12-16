@@ -29,6 +29,12 @@
      (`MS1 · NestJS…`, `MS2 · Spring Boot…`, `MS3 · FastAPI…`, `Frontend · Next.js…` y
      `Stack completo · Docker Compose + flujo E2E`). Aparecen en la lista después de la primera ejecución.
 4. Para `develop` basta con *Require status checks* de los cuatro jobs por servicio.
+5. **Orden obligatorio de ramas.** GitHub no puede restringir la rama de origen de un PR, así que lo hace el workflow
+   `.github/workflows/ramas.yml`: falla si un PR hacia `master` no viene de `Pruebas`, o si un PR hacia `Pruebas` no
+   viene de `develop`. En las reglas de `master` y de `Pruebas`, agregar **`Origen del PR permitido`** a los checks
+   obligatorios. Así un PR `develop → master` queda con el botón *Merge* bloqueado.
+6. En ambas reglas activar también **Do not allow bypassing the above settings** (en rulesets: no agregar a nadie en
+   *Bypass list*) para que ni el dueño del repositorio pueda hacer push directo o fusionar saltándose las pruebas.
 
 ## Ciclo de trabajo
 
