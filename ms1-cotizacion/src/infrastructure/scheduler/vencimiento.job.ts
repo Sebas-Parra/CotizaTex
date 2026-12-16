@@ -15,15 +15,15 @@ export class VencimientoJob {
   @Cron('5 0 * * *', { name: 'vencer-cotizaciones', timeZone: 'America/Guayaquil' })
   async ejecutar(): Promise<void> {
     const r = await this.vencer.ejecutar();
-    for (const id of r.vencidos) {
-      await this.bitacora.registrar({
+    await this.bitacora.registrarLote(
+      r.vencidos.map((id) => ({
         accion: 'COTIZACION_VENCIDA',
         recurso: 'pedido',
         idRecurso: id,
         idUsuario: null,
         rol: 'SISTEMA',
-      });
-    }
+      })),
+    );
     this.log.log(`Vencimiento diario: ${r.revisados} revisadas, ${r.vencidos.length} vencidas`);
   }
 }

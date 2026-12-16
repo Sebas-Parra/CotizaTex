@@ -65,6 +65,7 @@ model Pedido {
 
   @@index([idCliente])
   @@index([idEstado])
+  @@index([fechaCreacion])
   @@map("pedido")
 }
 

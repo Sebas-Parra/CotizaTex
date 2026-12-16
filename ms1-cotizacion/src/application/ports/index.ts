@@ -101,6 +101,7 @@ export interface FiltroAuditoria {
 
 export interface Bitacora {
   registrar(evento: EventoAuditoria): Promise<void>;
+  registrarLote(eventos: EventoAuditoria[]): Promise<void>;
   listar(filtro: FiltroAuditoria): Promise<RegistroAuditoria[]>;
 }
 

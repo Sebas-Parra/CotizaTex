@@ -18,14 +18,13 @@ export class VencerCotizaciones {
     const candidatos = await this.pedidos.listar({
       estados: [EstadoPedido.ENVIADA, EstadoPedido.ACEPTADA],
     });
-    const vencidos: string[] = [];
+    const guardados = [];
     for (const pedido of candidatos) {
       if (pedido.vencerSiCorresponde(ahora)) {
-        const guardado = await this.pedidos.guardar(pedido);
-        await this.notificador.cotizacionVencida(guardado);
-        vencidos.push(guardado.idPedido as string);
+        guardados.push(await this.pedidos.guardar(pedido));
       }
     }
-    return { revisados: candidatos.length, vencidos };
+    await Promise.allSettled(guardados.map((g) => this.notificador.cotizacionVencida(g)));
+    return { revisados: candidatos.length, vencidos: guardados.map((g) => g.idPedido as string) };
   }
 }

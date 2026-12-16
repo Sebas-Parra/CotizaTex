@@ -26,6 +26,24 @@ export class PrismaBitacora implements Bitacora {
     }
   }
 
+  async registrarLote(eventos: EventoAuditoria[]): Promise<void> {
+    if (eventos.length === 0) return;
+    try {
+      await this.prisma.auditoria.createMany({
+        data: eventos.map((e) => ({
+          idUsuario: e.idUsuario,
+          rol: e.rol,
+          accion: e.accion,
+          recurso: e.recurso,
+          idRecurso: e.idRecurso ?? null,
+          detalle: (e.detalle ?? Prisma.JsonNull) as Prisma.InputJsonValue,
+        })),
+      });
+    } catch (err) {
+      this.log.error(`No se pudo registrar el lote de auditoría: ${(err as Error).message}`);
+    }
+  }
+
   async listar(f: FiltroAuditoria): Promise<RegistroAuditoria[]> {
     const filas = await this.prisma.auditoria.findMany({
       where: { accion: f.accion, idRecurso: f.idRecurso },

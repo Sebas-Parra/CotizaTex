@@ -14,10 +14,14 @@ export default function PedidosAdmin() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setPedidos(null);
-    api<Pedido[]>(`cotizacion/pedidos${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`)
+    const ctrl = new AbortController();
+    setError(null);
+    api<Pedido[]>(`cotizacion/pedidos${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`, { signal: ctrl.signal })
       .then(setPedidos)
-      .catch((e) => setError(mensajeError(e)));
+      .catch((e) => {
+        if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
+      });
+    return () => ctrl.abort();
   }, [filtro]);
 
   return (

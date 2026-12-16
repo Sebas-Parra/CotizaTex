@@ -29,9 +29,18 @@ export default function TableroProduccion() {
     setOcupado(p.idPedido);
     setError(null);
     try {
-      await api(`cotizacion/pedidos/${p.idPedido}/estado`, { method: 'PATCH', json: { estado: destino } });
+      const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/estado`, {
+        method: 'PATCH',
+        json: { estado: destino },
+      });
+      setPedidos((prev) =>
+        prev
+          ? prev
+              .map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item))
+              .filter((item) => item.estado !== 'Entregado')
+          : prev,
+      );
       setAviso(`Pedido #${codigo(p.idPedido)} → ${destino}${destino === 'Listo' ? ' (se avisó al cliente por correo)' : ''}.`);
-      cargar();
     } catch (e) {
       setError(mensajeError(e));
     } finally {

@@ -34,9 +34,10 @@ export default function Cotizaciones() {
     setOcupado(p.idPedido);
     setError(null);
     try {
-      await api(`cotizacion/pedidos/${p.idPedido}/enviar`, { method: 'POST' });
+      const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/enviar`, { method: 'POST' });
+      setPendientes((prev) => (prev ? prev.filter((item) => item.idPedido !== p.idPedido) : prev));
+      setEnviadas((prev) => [actualizado, ...prev.filter((item) => item.idPedido !== actualizado.idPedido)]);
       setAviso(`Cotización #${codigo(p.idPedido)} enviada al cliente con el PDF adjunto.`);
-      await cargar();
     } catch (e) {
       setError(mensajeError(e));
     } finally {

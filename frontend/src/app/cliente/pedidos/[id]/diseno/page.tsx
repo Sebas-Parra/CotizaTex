@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, ApiError, codigo, mensajeError, urlBff } from '@/lib/api';
-import type { Cupo, Diseno, Pedido } from '@/lib/tipos';
+import type { Cupo, Diseno, Generacion, Pedido } from '@/lib/tipos';
 
 type Pestana = 'subir' | 'ia';
 
@@ -50,7 +50,6 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
     try {
       await fn();
       if (exito) setAviso(exito);
-      await recargar();
     } catch (e) {
       setError(mensajeError(e));
       if (e instanceof ApiError && e.status === 503) setPestana('subir');
@@ -72,6 +71,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
     const form = e.currentTarget;
     void ejecutar('subir', async () => {
       const d = await api<Diseno>('diseno/disenos', { method: 'POST', body: datos });
+      setDisenos((prev) => [...prev.filter((x) => x.id_zona !== d.id_zona), d]);
       form.reset();
       setAviso(d.advertencia ?? `Diseño cargado: ${d.resolucion_dpi} ppp a ${d.ancho_impresion_cm} cm.`);
     });
@@ -79,11 +79,23 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
 
   const generar = (e: FormEvent) => {
     e.preventDefault();
-    void ejecutar(
-      'ia',
-      () => api('diseno/ia/generaciones', { method: 'POST', json: { id_pedido: pedido.idPedido, prompt } }),
-      'Diseño generado. Elige «Usar este diseño» para colocarlo en la prenda.',
-    );
+    void ejecutar('ia', async () => {
+      const g = await api<Generacion>('diseno/ia/generaciones', {
+        method: 'POST',
+        json: { id_pedido: pedido.idPedido, prompt },
+      });
+      setCupo((prev) =>
+        prev
+          ? {
+              ...prev,
+              usados: prev.usados + 1,
+              restantes: Math.max(prev.restantes - 1, 0),
+              generaciones: [g, ...prev.generaciones],
+            }
+          : prev,
+      );
+      setAviso('Diseño generado. Elige «Usar este diseño» para colocarlo en la prenda.');
+    });
   };
 
   return (
@@ -188,11 +200,13 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                           onClick={() =>
                             ejecutar(
                               'usar',
-                              () =>
-                                api(`diseno/ia/generaciones/${g.id_generacion}/usar`, {
+                              async () => {
+                                const d = await api<Diseno>(`diseno/ia/generaciones/${g.id_generacion}/usar`, {
                                   method: 'POST',
                                   json: { id_detalle: detalle.idDetalle, id_zona: zona, ancho_impresion_cm: 10 },
-                                }),
+                                });
+                                setDisenos((prev) => [...prev.filter((x) => x.id_zona !== d.id_zona), d]);
+                              },
                               `Diseño colocado en «${nombreZona}».`,
                             )
                           }
@@ -224,14 +238,34 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                   <button
                     className="btn-secundario"
                     disabled={ocupado !== null || disenoZona.fondo_removido}
-                    onClick={() => ejecutar('fondo', () => api(`diseno/disenos/${disenoZona.id_diseno}/quitar-fondo`, { method: 'POST' }), 'Fondo eliminado.')}
+                    onClick={() =>
+                      ejecutar(
+                        'fondo',
+                        async () => {
+                          const d = await api<Diseno>(`diseno/disenos/${disenoZona.id_diseno}/quitar-fondo`, {
+                            method: 'POST',
+                          });
+                          setDisenos((prev) => prev.map((x) => (x.id_diseno === d.id_diseno ? d : x)));
+                        },
+                        'Fondo eliminado.',
+                      )
+                    }
                   >
                     {disenoZona.fondo_removido ? 'Fondo quitado' : ocupado === 'fondo' ? 'Procesando…' : 'Quitar fondo'}
                   </button>
                   <button
                     className="btn-peligro"
                     disabled={ocupado !== null}
-                    onClick={() => ejecutar('borrar', () => api(`diseno/disenos/${disenoZona.id_diseno}`, { method: 'DELETE' }), 'Diseño eliminado.')}
+                    onClick={() =>
+                      ejecutar(
+                        'borrar',
+                        async () => {
+                          await api(`diseno/disenos/${disenoZona.id_diseno}`, { method: 'DELETE' });
+                          setDisenos((prev) => prev.filter((x) => x.id_diseno !== disenoZona.id_diseno));
+                        },
+                        'Diseño eliminado.',
+                      )
+                    }
                   >
                     Eliminar
                   </button>

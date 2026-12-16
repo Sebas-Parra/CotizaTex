@@ -15,13 +15,19 @@ export default function Encargados() {
   }, []);
   useEffect(cargar, [cargar]);
 
-  async function accion(fn: () => Promise<unknown>, mensaje: string): Promise<boolean> {
+  async function accion(
+    fn: () => Promise<UsuarioCuenta | void>,
+    mensaje: string,
+    actualizar?: (actual: UsuarioCuenta[], resultado: UsuarioCuenta | void) => UsuarioCuenta[],
+  ): Promise<boolean> {
     setError(null);
     setAviso(null);
     try {
-      await fn();
+      const resultado = await fn();
+      if (actualizar) {
+        setLista((prev) => (prev ? actualizar(prev, resultado) : prev));
+      }
       setAviso(mensaje);
-      cargar();
       return true;
     } catch (e) {
       setError(mensajeError(e));
@@ -33,7 +39,11 @@ export default function Encargados() {
     e.preventDefault();
     const form = e.currentTarget;
     const datos = Object.fromEntries(new FormData(form));
-    const ok = await accion(() => api('auth/encargados', { method: 'POST', json: datos }), `Cuenta creada. Enviamos el enlace de activación a ${datos.correo}.`);
+    const ok = await accion(
+      () => api<UsuarioCuenta>('auth/encargados', { method: 'POST', json: datos }),
+      `Cuenta creada. Enviamos el enlace de activación a ${datos.correo}.`,
+      (prev, creado) => (creado ? [creado, ...prev] : prev),
+    );
     if (ok) form.reset();
   }
 
@@ -68,12 +78,30 @@ export default function Encargados() {
                   </button>
                 )}
                 {u.correoVerificado && u.estadoActivo && (
-                  <button className="btn-peligro" onClick={() => accion(() => api(`auth/encargados/${u.idUsuario}/desactivar`, { method: 'PATCH' }), 'Cuenta desactivada.')}>
+                  <button
+                    className="btn-peligro"
+                    onClick={() =>
+                      accion(
+                        () => api<UsuarioCuenta>(`auth/encargados/${u.idUsuario}/desactivar`, { method: 'PATCH' }),
+                        'Cuenta desactivada.',
+                        (prev, act) => (act ? prev.map((x) => (x.idUsuario === act.idUsuario ? act : x)) : prev),
+                      )
+                    }
+                  >
                     Desactivar
                   </button>
                 )}
                 {u.correoVerificado && !u.estadoActivo && (
-                  <button className="btn-primario" onClick={() => accion(() => api(`auth/encargados/${u.idUsuario}/reactivar`, { method: 'PATCH' }), 'Cuenta reactivada.')}>
+                  <button
+                    className="btn-primario"
+                    onClick={() =>
+                      accion(
+                        () => api<UsuarioCuenta>(`auth/encargados/${u.idUsuario}/reactivar`, { method: 'PATCH' }),
+                        'Cuenta reactivada.',
+                        (prev, act) => (act ? prev.map((x) => (x.idUsuario === act.idUsuario ? act : x)) : prev),
+                      )
+                    }
+                  >
                     Reactivar
                   </button>
                 )}

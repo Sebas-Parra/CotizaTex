@@ -44,11 +44,14 @@ export default function Bitacora() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setEventos(null);
+    const ctrl = new AbortController();
     setError(null);
-    api<Evento[]>(`cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`)
+    api<Evento[]>(`cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`, { signal: ctrl.signal })
       .then(setEventos)
-      .catch((e) => setError(mensajeError(e)));
+      .catch((e) => {
+        if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
+      });
+    return () => ctrl.abort();
   }, [accion]);
 
   return (

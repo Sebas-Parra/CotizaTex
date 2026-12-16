@@ -28,7 +28,11 @@ describe('CorreoNotificador', () => {
 
   beforeEach(() => {
     directorio = { contacto: jest.fn().mockResolvedValue(contacto) };
-    bitacora = { registrar: jest.fn().mockResolvedValue(undefined), listar: jest.fn() };
+    bitacora = {
+      registrar: jest.fn().mockResolvedValue(undefined),
+      registrarLote: jest.fn().mockResolvedValue(undefined),
+      listar: jest.fn(),
+    };
     sendMail = jest.fn().mockResolvedValue({});
     notificador = new CorreoNotificador(directorio as unknown as DirectorioUsuariosClient, bitacora, {
       sendMail,

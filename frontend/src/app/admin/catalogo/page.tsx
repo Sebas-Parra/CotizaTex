@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, mensajeError, usd } from '@/lib/api';
-import type { Catalogo } from '@/lib/tipos';
+import type { Catalogo, Escala, Prenda, Zona } from '@/lib/tipos';
 
 type Recurso = 'prendas' | 'zonas' | 'escalas';
 
@@ -22,10 +22,38 @@ export default function CatalogoAdmin() {
     setError(null);
     setAviso(null);
     try {
-      await api(`cotizacion/${recurso}${id ? `/${id}` : ''}`, { method: id ? 'PATCH' : 'POST', json: cuerpo });
+      const guardado = await api<Prenda | Zona | Escala>(`cotizacion/${recurso}${id ? `/${id}` : ''}`, {
+        method: id ? 'PATCH' : 'POST',
+        json: cuerpo,
+      });
+      setCat((prev) => {
+        if (!prev) return prev;
+        if (recurso === 'prendas') {
+          const item = guardado as Prenda;
+          return {
+            ...prev,
+            prendas: id
+              ? prev.prendas.map((x) => (x.idPrenda === id ? item : x))
+              : [...prev.prendas, item],
+          };
+        }
+        if (recurso === 'zonas') {
+          const item = guardado as Zona;
+          return {
+            ...prev,
+            zonas: id ? prev.zonas.map((x) => (x.idZona === id ? item : x)) : [...prev.zonas, item],
+          };
+        }
+        const item = guardado as Escala;
+        return {
+          ...prev,
+          escalas: id
+            ? prev.escalas.map((x) => (x.idEscala === id ? item : x))
+            : [...prev.escalas, item],
+        };
+      });
       setAviso(mensaje);
       setEditando(null);
-      cargar();
       return true;
     } catch (e) {
       setError(mensajeError(e));
