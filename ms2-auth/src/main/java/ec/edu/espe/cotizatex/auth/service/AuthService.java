@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -20,6 +21,15 @@ import java.util.UUID;
 public class AuthService {
     public static final Duration VIGENCIA_TOKEN = Duration.ofHours(24);
     private static final SecureRandom RANDOM = new SecureRandom();
+    /** V-04: 5 intentos fallidos de inicio de sesión por correo/usuario cada 15 minutos. */
+    public static final int MAX_LOGIN_FALLIDOS = 5;
+    /** V-04: máximo 3 reenvíos del correo de verificación por dirección cada 15 minutos. */
+    public static final int MAX_REENVIOS = 3;
+
+    private final LimitadorIntentos loginFallidos = new LimitadorIntentos(MAX_LOGIN_FALLIDOS,
+            Duration.ofMinutes(15), Clock.systemUTC(), "Demasiados intentos fallidos de inicio de sesión");
+    private final LimitadorIntentos reenvios = new LimitadorIntentos(MAX_REENVIOS,
+            Duration.ofMinutes(15), Clock.systemUTC(), "Ya enviamos varios correos de verificación");
 
     private final UsuarioRepository usuarios;
     private final PersonaRepository personas;
@@ -67,6 +77,8 @@ public class AuthService {
 
     @Transactional
     public void reenviarVerificacion(String correo) {
+        // Se cuenta aunque el correo no exista, para no revelar qué cuentas están registradas.
+        reenvios.consumir(normalizar(correo));
         usuarios.findByCorreoIgnoreCase(normalizar(correo))
                 .filter(u -> !u.isCorreoVerificado() && u.tieneRol(Rol.CLIENTE))
                 .ifPresent(u -> {
@@ -79,11 +91,16 @@ public class AuthService {
     @Transactional(readOnly = true)
     public LoginResponse login(LoginRequest req) {
         String identificador = req.correo().trim();
+        loginFallidos.verificar(identificador);
         Usuario usuario = (identificador.contains("@")
                 ? usuarios.findByCorreoIgnoreCase(normalizar(identificador))
                 : usuarios.findByNombreUsuarioIgnoreCase(identificador))
                 .filter(u -> passwordEncoder.matches(req.contrasena(), u.getContrasenaHash()))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos"));
+                .orElseThrow(() -> {
+                    loginFallidos.registrar(identificador);
+                    return new ApiException(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos");
+                });
+        loginFallidos.reiniciar(identificador);
         if (!usuario.isCorreoVerificado()) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Debes verificar tu correo antes de iniciar sesión");
         }
