@@ -109,3 +109,19 @@ model Pago {
   @@index([idPedido])
   @@map("pago")
 }
+
+// (nuevo) política de seguridad n.º 9: bitácora de acciones sensibles
+model Auditoria {
+  idAuditoria Int      @id @default(autoincrement()) @map("id_auditoria")
+  fecha       DateTime @default(now()) @db.Timestamptz(6)
+  idUsuario   String?  @map("id_usuario") @db.Uuid
+  rol         String   @db.VarChar(20)
+  accion      String   @db.VarChar(40)
+  recurso     String   @db.VarChar(30)
+  idRecurso   String?  @map("id_recurso") @db.VarChar(40)
+  detalle     Json?
+
+  @@index([fecha])
+  @@index([idRecurso])
+  @@map("auditoria")
+}

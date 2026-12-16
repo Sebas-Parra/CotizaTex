@@ -1,9 +1,10 @@
-import { Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Inject, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ROLES } from '../../../application/ports';
+import { Bitacora, ROLES, TOKENS } from '../../../application/ports';
 import { GenerarReporteVentas } from '../../../application/use-cases/reporte-ventas.use-case';
 import { VencerCotizaciones } from '../../../application/use-cases/vencer-cotizaciones.use-case';
-import { ReporteQueryDto } from '../dto/dtos';
+import { Auditar } from '../auditoria.interceptor';
+import { AuditoriaQueryDto, ReporteQueryDto } from '../dto/dtos';
 import { Roles } from '../guards/auth';
 import { reporteJson } from '../presentadores';
 
@@ -18,11 +19,13 @@ export class AdminController {
   constructor(
     private readonly vencer: VencerCotizaciones,
     private readonly reporte: GenerarReporteVentas,
+    @Inject(TOKENS.Bitacora) private readonly bitacora: Bitacora,
   ) {}
 
   @Post('tareas/vencer-cotizaciones')
   @HttpCode(200)
   @Roles(ROLES.ADMIN)
+  @Auditar('VENCIMIENTO_MANUAL', 'pedido')
   @ApiOperation({ summary: 'RF-14: ejecuta manualmente la tarea diaria de vencimiento' })
   ejecutarVencimiento() {
     return this.vencer.ejecutar();
@@ -33,5 +36,12 @@ export class AdminController {
   @ApiOperation({ summary: 'RF-07: reporte de ventas por periodo' })
   async ventas(@Query() q: ReporteQueryDto) {
     return reporteJson(await this.reporte.ejecutar(inicioDia(q.desde), finDia(q.hasta)));
+  }
+
+  @Get('auditoria')
+  @Roles(ROLES.ADMIN)
+  @ApiOperation({ summary: 'Política n.º 9: bitácora de acciones sensibles (más recientes primero)' })
+  auditoria(@Query() q: AuditoriaQueryDto) {
+    return this.bitacora.listar({ accion: q.accion, idRecurso: q.idRecurso, limite: q.limite ?? 50 });
   }
 }

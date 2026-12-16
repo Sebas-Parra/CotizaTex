@@ -21,3 +21,7 @@ uploads/
 keys/
 *.pem
 *.tsbuildinfo
+
+# Documentos entregables del curso (se entregan por el aula virtual)
+/*.pdf
+/*.docx

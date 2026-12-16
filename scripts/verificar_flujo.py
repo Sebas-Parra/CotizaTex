@@ -173,6 +173,8 @@ def main() -> None:
     status, pedido = cliente.json("POST", "/bff/cotizacion/pedidos", {"detalles": lineas})
     comprobar(status == 201 and pedido["estado"] == "Borrador", "pedido creado en «Borrador»")
     idp, idd = pedido["idPedido"], pedido["detalles"][0]["idDetalle"]
+    status, r = cliente.json("POST", f"/bff/cotizacion/pedidos/{idp}/solicitar-revision")
+    comprobar(status == 422 and "diseño" in r.get("mensaje", ""), "solicitar cotización sin diseño → 422 (MS1 consulta a MS3)")
 
     print("\n4) Crea tu diseño: subir imagen, ppp, quitar fondo, IA y vista previa")
     cuerpo, tipo = multipart({"id_pedido": idp, "id_detalle": idd, "id_zona": "2", "ancho_impresion_cm": "10"}, ("baja.png", png(400, 400), "image/png"))
@@ -253,6 +255,9 @@ def main() -> None:
 
     print("\n7) Rechazo, vencimiento, reportes y cuentas de encargado")
     status, p2 = cliente.json("POST", "/bff/cotizacion/pedidos", {"detalles": [{"idPrenda": 3, "color": "Negro", "talla": "S", "cantidad": 2, "zonas": [1]}]})
+    cuerpo, tipo = multipart({"id_pedido": p2["idPedido"], "id_detalle": p2["detalles"][0]["idDetalle"], "id_zona": "1", "ancho_impresion_cm": "10"},
+                             ("logo2.png", png(1200, 1200), "image/png"))
+    cliente.json("POST", "/bff/diseno/disenos", cuerpo, tipo)
     cliente.json("POST", f"/bff/cotizacion/pedidos/{p2['idPedido']}/solicitar-revision")
     admin.json("POST", f"/bff/cotizacion/pedidos/{p2['idPedido']}/enviar")
     status, r = cliente.json("POST", f"/bff/cotizacion/pedidos/{p2['idPedido']}/rechazar")

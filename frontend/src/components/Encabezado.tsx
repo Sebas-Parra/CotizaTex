@@ -15,6 +15,7 @@ const MENUS: Record<Rol, Array<[string, string]>> = {
     ['/admin/catalogo', 'Catálogo y tarifas'],
     ['/admin/encargados', 'Encargados'],
     ['/admin/reportes', 'Reportes'],
+    ['/admin/bitacora', 'Bitácora'],
   ],
   PRODUCCION: [['/produccion', 'Tablero de producción']],
 };

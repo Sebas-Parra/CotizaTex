@@ -1,4 +1,10 @@
-export type CodigoError = 'VALIDACION' | 'NO_ENCONTRADO' | 'CONFLICTO' | 'REGLA_NEGOCIO' | 'ACCESO_DENEGADO';
+export type CodigoError =
+  | 'VALIDACION'
+  | 'NO_ENCONTRADO'
+  | 'CONFLICTO'
+  | 'REGLA_NEGOCIO'
+  | 'ACCESO_DENEGADO'
+  | 'NO_DISPONIBLE';
 
 /** Error base del dominio. La capa de interfaces lo traduce a un código HTTP. */
 export abstract class ErrorDominio extends Error {
@@ -32,4 +38,9 @@ export class ReglaNegocioError extends ErrorDominio {
 /** El usuario no puede operar sobre el recurso (HTTP 403). */
 export class AccesoDenegadoError extends ErrorDominio {
   readonly codigo = 'ACCESO_DENEGADO' as const;
+}
+
+/** Un servicio del que depende la operación no respondió (HTTP 503). */
+export class ServicioNoDisponibleError extends ErrorDominio {
+  readonly codigo = 'NO_DISPONIBLE' as const;
 }

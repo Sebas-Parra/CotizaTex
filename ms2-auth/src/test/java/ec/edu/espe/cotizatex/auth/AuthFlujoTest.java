@@ -162,4 +162,26 @@ class AuthFlujoTest {
         mvc.perform(get("/usuarios/" + id + "/contacto").header("X-Internal-Key", "clave-test"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.correo").value("cliente@cotizatex.local"));
     }
+
+    @Test
+    @DisplayName("V-04 · Tras 5 intentos fallidos el login responde 429 aunque la contraseña sea correcta")
+    void bloqueoPorIntentosFallidos() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            login("produccion", "incorrecta" + i, 401);
+        }
+        JsonNode bloqueado = login("produccion", CLAVE, 429);
+        assertThat(bloqueado.get("mensaje").asText()).contains("Demasiados intentos");
+    }
+
+    @Test
+    @DisplayName("V-04 · El reenvío del correo de verificación se limita a 3 cada 15 minutos")
+    void limiteReenvioVerificacion() throws Exception {
+        String cuerpo = json.writeValueAsString(Map.of("correo", "nadie@correo.com"));
+        for (int i = 0; i < 3; i++) {
+            mvc.perform(post("/reenviar-verificacion").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                    .andExpect(status().is2xxSuccessful());
+        }
+        mvc.perform(post("/reenviar-verificacion").contentType(MediaType.APPLICATION_JSON).content(cuerpo))
+                .andExpect(status().isTooManyRequests());
+    }
 }

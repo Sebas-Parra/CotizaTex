@@ -1,5 +1,5 @@
 import { Module, Provider } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TOKENS } from './application/ports';
 import { ConsultarPedidos } from './application/use-cases/consultar-pedidos.use-case';
@@ -18,7 +18,9 @@ import { VencerCotizaciones } from './application/use-cases/vencer-cotizaciones.
 import { JoseJwtVerificador, JWT_VERIFICADOR } from './infrastructure/auth/jwt-verificador';
 import { CorreoNotificador } from './infrastructure/correo/correo.notificador';
 import { DirectorioUsuariosClient } from './infrastructure/http/directorio-usuarios.client';
+import { HttpVerificadorDisenos } from './infrastructure/http/verificador-disenos.client';
 import { PdfKitGenerador } from './infrastructure/pdf/pdfkit.generador';
+import { PrismaBitacora } from './infrastructure/prisma/prisma-bitacora';
 import { PrismaCatalogoRepositorio } from './infrastructure/prisma/prisma-catalogo.repositorio';
 import { PrismaPedidoRepositorio } from './infrastructure/prisma/prisma-pedido.repositorio';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
@@ -27,6 +29,7 @@ import { AdminController } from './interfaces/http/controllers/admin.controller'
 import { CatalogoController } from './interfaces/http/controllers/catalogo.controller';
 import { HealthController } from './interfaces/http/controllers/health.controller';
 import { PedidosController } from './interfaces/http/controllers/pedidos.controller';
+import { AuditoriaInterceptor } from './interfaces/http/auditoria.interceptor';
 import { ErroresFilter } from './interfaces/http/filters/errores.filter';
 import { AuthGuard } from './interfaces/http/guards/auth';
 
@@ -55,12 +58,15 @@ function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Pr
     { provide: JWT_VERIFICADOR, useFactory: () => new JoseJwtVerificador() },
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_FILTER, useClass: ErroresFilter },
+    { provide: TOKENS.Bitacora, useClass: PrismaBitacora },
+    { provide: TOKENS.VerificadorDisenos, useClass: HttpVerificadorDisenos },
+    { provide: APP_INTERCEPTOR, useClass: AuditoriaInterceptor },
 
     casoDeUso(CalcularCotizacion, [CAT]),
     casoDeUso(CrearPedido, [CalcularCotizacion, PED, REL]),
     casoDeUso(ActualizarPedido, [CalcularCotizacion, PED]),
     casoDeUso(ConsultarPedidos, [PED]),
-    casoDeUso(SolicitarRevision, [PED]),
+    casoDeUso(SolicitarRevision, [PED, TOKENS.VerificadorDisenos]),
     casoDeUso(EnviarCotizacion, [PED, PDF, NOT, REL]),
     casoDeUso(ResponderCotizacion, [PED, REL]),
     casoDeUso(RegistrarPago, [PED, REL]),

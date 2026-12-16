@@ -96,6 +96,7 @@ services:
       JWKS_URL: http://ms2-auth:8081/api/auth/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-cotizatex-auth}
       AUTH_INTERNAL_URL: http://ms2-auth:8081/api/auth
+      DISENO_URL: http://ms3-diseno-ia:8000/api/diseno
       INTERNAL_API_KEY: ${INTERNAL_API_KEY}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
@@ -120,6 +121,7 @@ services:
       CF_ACCOUNT_ID: ${CF_ACCOUNT_ID:-}
       CF_API_TOKEN: ${CF_API_TOKEN:-}
       IA_TIMEOUT_SEGUNDOS: ${IA_TIMEOUT_SEGUNDOS:-30}
+      IA_MAX_DIARIO: ${IA_MAX_DIARIO:-100}
     volumes:
       - ms3_uploads:/data/uploads
     ports:

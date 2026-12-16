@@ -1,0 +1,33 @@
+# Obliga el orden develop → Pruebas → master.
+# GitHub no permite restringir la rama de origen de un PR, así que este check falla cuando el origen
+# no es el permitido. Marcándolo como obligatorio en la protección de rama, el botón Merge queda bloqueado.
+name: Orden de ramas
+
+on:
+  pull_request:
+    branches: [master, Pruebas]
+    types: [opened, reopened, synchronize, edited]
+
+jobs:
+  verificar-origen:
+    name: Origen del PR permitido
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar rama de origen
+        env:
+          ORIGEN: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          REPO_ORIGEN: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO_DESTINO: ${{ github.repository }}
+        run: |
+          case "$DESTINO" in
+            master)  PERMITIDA="Pruebas" ;;
+            Pruebas) PERMITIDA="develop" ;;
+            *)       echo "Destino sin restricción: $DESTINO"; exit 0 ;;
+          esac
+          if [ "$ORIGEN" != "$PERMITIDA" ] || [ "$REPO_ORIGEN" != "$REPO_DESTINO" ]; then
+            echo "::error::Hacia '$DESTINO' solo se aceptan PR desde '$PERMITIDA' (este viene de '$REPO_ORIGEN:$ORIGEN')."
+            echo "Flujo obligatorio: develop → Pruebas → master"
+            exit 1
+          fi
+          echo "OK: $ORIGEN → $DESTINO"

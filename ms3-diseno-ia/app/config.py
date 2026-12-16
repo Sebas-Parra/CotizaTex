@@ -20,6 +20,8 @@ class Settings(BaseSettings):
 
     # Reglas de negocio
     max_generaciones_por_pedido: int = 5
+    # RNF-08: tope global diario para no superar el plan gratuito del proveedor (variable IA_MAX_DIARIO)
+    ia_max_diario: int = 100
     max_bytes_archivo: int = 10 * 1024 * 1024
     ppp_minimo: float = 150.0
     ppp_recomendado: float = 300.0
