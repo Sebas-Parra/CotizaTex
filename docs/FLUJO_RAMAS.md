@@ -19,7 +19,7 @@
 
 1. Crear el repositorio vacío y subir las tres ramas:
    ```bash
-   git remote add origin https://github.com/<usuario>/CotizaTex.git
+   git remote add origin https://github.com/Sebas-Parra/CotizaTex.git
    git push -u origin master develop Pruebas
    ```
 2. **Settings → General → Default branch:** `develop` (los PR se abren contra esa rama por defecto).
