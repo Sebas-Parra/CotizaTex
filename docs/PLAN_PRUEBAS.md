@@ -4,12 +4,12 @@
 
 | Servicio | Tipo | Herramienta | Resultado | Evidencia |
 |---|---|---|---|---|
-| MS1 cotización | Unitarias (domain + application) | Jest + ts-jest | **109/109** · cobertura 99,5 % sentencias, 99,1 % ramas (umbral 70 %) | `docs/evidencias/ms1/unitarias.txt`, `coverage/index.html` |
-| MS1 cotización | Integración HTTP + PostgreSQL real | Jest + Supertest | **17/17** | `docs/evidencias/ms1/integracion.txt` |
+| MS1 cotización | Unitarias (domain + application) | Jest + ts-jest | **116/116** · cobertura 99,5 % sentencias, 99,1 % ramas (umbral 70 %) | `docs/evidencias/ms1/unitarias.txt`, `coverage/index.html` |
+| MS1 cotización | Integración HTTP + PostgreSQL real | Jest + Supertest | **18/18** | `docs/evidencias/ms1/integracion.txt` |
 | MS1 cotización | Análisis estático | ESLint (+ plugin security), Prettier, `tsc` | 0 errores, 0 avisos | `eslint.txt`, `eslint-report.html`, `tsc.txt` |
 | MS2 autenticación | Unitarias + integración (H2, MockMvc) | JUnit 5 + AssertJ | **27/27** | `docs/evidencias/ms2-ms3/ms2-junit.txt` |
 | MS3 diseño e IA | Unitarias + API + concurrencia en PostgreSQL | pytest | **45/45** | `docs/evidencias/ms2-ms3/ms3-pytest.txt` |
-| Sistema | End-to-end a través del gateway | `scripts/verificar_flujo.py` | **69/69** comprobaciones | Salida en consola / job `e2e-compose` del CI |
+| Sistema | End-to-end a través del gateway | `scripts/verificar_flujo.py` | **70/70** comprobaciones | Salida en consola / job `e2e-compose` del CI |
 | Sistema | Manual (API) | Postman | Colección con el flujo completo | `docs/evidencias/CotizaTex.postman_collection.json` |
 
 Todo se regenera con `bash scripts/evidencias.sh` (Linux/macOS) o `scripts/evidencias.ps1` (Windows) y se ejecuta
@@ -51,6 +51,9 @@ Formato del taller de pruebas unitarias: método bajo prueba, escenario, doble (
 | C14 | `AuditoriaInterceptor.intercept()` | La acción falla (409) | `Bitacora.registrar` con `jest.fn()` | Propaga el error y no registra |
 | C15 | `POST /pedidos/:id/aceptar` (integración) | Un cliente acepta un pedido ajeno | PostgreSQL real + JWT de prueba | `403` |
 | C16 | `GET /auditoria` (integración) | Enviar → aceptar → pagar → rechazar (inválido) | PostgreSQL real | Lista `[PAGO_REGISTRADO, COTIZACION_ACEPTADA, COTIZACION_ENVIADA]`; el 409 no aparece |
+| C17 | `SolicitarRevision.ejecutar()` | Pedido en Borrador sin diseños en MS3 | `VerificadorDisenos.tieneDisenos` → `false` | `rejects.toThrow(ReglaNegocioError)`; se llamó con el JWT del cliente; sigue «Borrador» |
+| C18 | `SolicitarRevision.ejecutar()` | MS3 no responde | `tieneDisenos` → rechaza con `ServicioNoDisponibleError` | Error 503 y el pedido sigue «Borrador» |
+| C19 | `CorreoNotificador.enviar()` | El SMTP falla 3 veces | `sendMail` con `jest.fn()` que rechaza; `Bitacora` mock | 3 intentos; registra `CORREO_FALLIDO` sin el correo del cliente; no lanza error |
 
 ### MS2 · Autenticación (JUnit 5)
 

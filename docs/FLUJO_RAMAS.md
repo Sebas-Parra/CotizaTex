@@ -12,7 +12,7 @@
 | Rama | Para qué sirve | Qué corre el CI (`.github/workflows/ci.yml`) |
 |---|---|---|
 | `develop` | Integración diaria del trabajo | MS1: lint, formato, tipos, unitarias (umbral 70 %), integración con PostgreSQL y build · MS2: JUnit · MS3: pytest con PostgreSQL · Frontend: tipos, lint y build |
-| `Pruebas` | Candidata a entrega: se valida el sistema completo | Lo anterior + `docker compose up --build --wait` y `scripts/verificar_flujo.py` (69 comprobaciones a través del gateway) |
+| `Pruebas` | Candidata a entrega: se valida el sistema completo | Lo anterior + `docker compose up --build --wait` y `scripts/verificar_flujo.py` (70 comprobaciones a través del gateway) |
 | `master` | Versión entregada / demostrable | Igual que `Pruebas`; solo recibe PR desde `Pruebas` |
 
 ## Lo que hay que hacer en GitHub (una sola vez)

@@ -58,4 +58,4 @@ tests/test_ppp.py::test_rechaza_vacio_y_mayor_a_10_mb PASSED             [100%]
     _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 45 passed, 1 warning in 4.64s =========================
+======================== 45 passed, 1 warning in 4.83s =========================

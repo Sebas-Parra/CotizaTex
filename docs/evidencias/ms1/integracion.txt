@@ -17,26 +17,27 @@ migrations/
 PASS integracion test/integration/pedidos.int-spec.ts
   MS1 · integración HTTP + PostgreSQL
     ✓ GET /health es público y verifica la BD (32 ms)
-    ✓ GET /catalogo devuelve los datos semilla (15 ms)
-    ✓ POST /calcular: caso obligatorio $218,50 ignorando precios del cliente (RN-01…RN-05) (13 ms)
-    ✓ cantidad inválida (0, decimal, texto) → 400 (11 ms)
-    ✓ FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado (130 ms)
-    ✓ RECHAZO: queda «Rechazada» y no admite anticipo ni producción (55 ms)
-    ✓ VENCIMIENTO: tarea diaria marca «Vencida» a los 15 días sin anticipo (95 ms)
-    ✓ anticipo después de la fecha de vencimiento → 422 (91 ms)
-    ✓ transiciones inválidas → 409 (38 ms)
-    ✓ catálogo (RF-02): crear, editar y desactivar prenda; escala solapada → 422 (17 ms)
-    ✓ reporte de ventas (RF-07) incluye los pedidos aprobados del periodo (4 ms)
-    ✓ bitácora (política n.º 9): registra quién y cuándo envía, paga y cambia precios; solo ADMIN la consulta (42 ms)
+    ✓ GET /catalogo devuelve los datos semilla (16 ms)
+    ✓ POST /calcular: caso obligatorio $218,50 ignorando precios del cliente (RN-01…RN-05) (12 ms)
+    ✓ cantidad inválida (0, decimal, texto) → 400 (9 ms)
+    ✓ FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado (107 ms)
+    ✓ RECHAZO: queda «Rechazada» y no admite anticipo ni producción (46 ms)
+    ✓ VENCIMIENTO: tarea diaria marca «Vencida» a los 15 días sin anticipo (52 ms)
+    ✓ anticipo después de la fecha de vencimiento → 422 (41 ms)
+    ✓ solicitar cotización sin diseño → 422; MS3 recibe el token del cliente (18 ms)
+    ✓ transiciones inválidas → 409 (18 ms)
+    ✓ catálogo (RF-02): crear, editar y desactivar prenda; escala solapada → 422 (19 ms)
+    ✓ reporte de ventas (RF-07) incluye los pedidos aprobados del periodo (6 ms)
+    ✓ bitácora (política n.º 9): registra quién y cuándo envía, paga y cambia precios; solo ADMIN la consulta (40 ms)
     seguridad
-      ✓ sin token → 401 (4 ms)
-      ✓ token firmado con otra clave, de otro emisor o expirado → 401 (7 ms)
-      ✓ rol incorrecto → 403 (55 ms)
-      ✓ un cliente no ve ni acepta pedidos ajenos → 403 (31 ms)
-      ✓ id con formato inválido → 400 y pedido inexistente → 404 (4 ms)
+      ✓ sin token → 401 (2 ms)
+      ✓ token firmado con otra clave, de otro emisor o expirado → 401 (6 ms)
+      ✓ rol incorrecto → 403 (32 ms)
+      ✓ un cliente no ve ni acepta pedidos ajenos → 403 (32 ms)
+      ✓ id con formato inválido → 400 y pedido inexistente → 404 (3 ms)
 
 Test Suites: 1 passed, 1 total
-Tests:       17 passed, 17 total
+Tests:       18 passed, 18 total
 Snapshots:   0 total
-Time:        1.482 s, estimated 2 s
+Time:        1.27 s, estimated 2 s
 Ran all test suites.
