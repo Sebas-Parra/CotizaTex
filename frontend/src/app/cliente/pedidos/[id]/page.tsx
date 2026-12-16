@@ -63,7 +63,7 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
         {pedido.estado === 'Borrador' && (
           <div className="tarjeta space-y-3">
             <h2>Siguiente paso: tu diseño</h2>
-            <p className="text-sm text-cafe/80">Sube o genera tu diseño, ajústalo en la vista previa y envía el pedido a revisión.</p>
+            <p className="text-sm text-cafe/80">Sube o genera tu diseño (es obligatorio), ajústalo en la vista previa y envía el pedido a revisión.</p>
             <div className="flex flex-wrap gap-2">
               <Link href={`/cliente/pedidos/${pedido.idPedido}/diseno`} className="btn-secundario">Crea tu diseño</Link>
               <Link href={`/cliente/pedidos/${pedido.idPedido}/vista-previa`} className="btn-secundario">Vista previa 2D</Link>
