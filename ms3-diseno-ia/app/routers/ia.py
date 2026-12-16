@@ -50,6 +50,17 @@ def generar(
     except cupo_ia.GeneracionEnCurso as e:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ya hay una generación en curso para este pedido; espera a que termine") from e
 
+    dia = cupo_ia.hoy()
+    try:
+        cupo_ia.reservar_diario(db, s.ia_max_diario, dia)
+    except cupo_ia.CupoDiarioAgotado as e:
+        cupo_ia.liberar(db, entrada.id_pedido, devolver_intento=True)
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Se alcanzó el límite diario de generaciones con IA del sistema. No se descontó tu intento; "
+            "vuelve mañana o usa «Subir diseño».",
+        ) from e
+
     generacion = GeneracionIA(id_pedido=entrada.id_pedido, prompt_texto=entrada.prompt.strip(), estado_api="PENDIENTE")
     db.add(generacion)
     db.commit()
@@ -62,11 +73,13 @@ def generar(
         generacion.estado_api = "FALLIDA"
         db.commit()
         cupo_ia.liberar(db, entrada.id_pedido, devolver_intento=True)
+        cupo_ia.devolver_diario(db, dia)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, MENSAJE_FALLO) from e
     except Exception:
         generacion.estado_api = "FALLIDA"
         db.commit()
         cupo_ia.liberar(db, entrada.id_pedido, devolver_intento=True)
+        cupo_ia.devolver_diario(db, dia)
         raise
 
     generacion.url_resultado = almacen.guardar(entrada.id_pedido, imagen, info.extension)

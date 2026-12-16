@@ -1213,6 +1213,51 @@
           ]
         },
         {
+          "name": "Bitácora de acciones sensibles (política n.º 9)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base}}/api/cotizacion/auditoria?limite=20",
+              "host": [
+                "{{base}}"
+              ],
+              "path": [
+                "api",
+                "cotizacion",
+                "auditoria"
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 y registra el flujo del pedido', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const acciones = pm.response.json().map((e) => e.accion);",
+                  "  pm.expect(acciones).to.include('PAGO_REGISTRADO');",
+                  "  pm.expect(acciones).to.include('COTIZACION_ENVIADA');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Ejecutar vencimiento",
           "request": {
             "method": "POST",

@@ -39,6 +39,7 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
   beforeEach(async () => {
     ctx.reloj.desplazamientoMs = 0;
     jest.clearAllMocks();
+    ctx.disenos.tieneDisenos.mockResolvedValue(true);
   });
 
   const auth = (t: string) => ({ Authorization: `Bearer ${t}` });
@@ -210,6 +211,19 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
       .expect(422);
   });
 
+  it('solicitar cotización sin diseño → 422; MS3 recibe el token del cliente', async () => {
+    const creado = await http.post(`${API}/pedidos`).set(auth(tCliente)).send(PEDIDO_OBLIGATORIO).expect(201);
+    ctx.disenos.tieneDisenos.mockResolvedValueOnce(false);
+    const r = await http
+      .post(`${API}/pedidos/${creado.body.idPedido}/solicitar-revision`)
+      .set(auth(tCliente))
+      .expect(422);
+    expect(r.body.mensaje).toContain('diseño');
+    expect(ctx.disenos.tieneDisenos).toHaveBeenCalledWith(creado.body.idPedido, tCliente);
+    const p = await http.get(`${API}/pedidos/${creado.body.idPedido}`).set(auth(tCliente)).expect(200);
+    expect(p.body.estado).toBe('Borrador');
+  });
+
   it('transiciones inválidas → 409', async () => {
     const creado = await http.post(`${API}/pedidos`).set(auth(tCliente)).send(PEDIDO_OBLIGATORIO).expect(201);
     const id = creado.body.idPedido;
@@ -293,5 +307,39 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
     expect(r.body.cantidadPedidos).toBeGreaterThanOrEqual(1);
     expect(r.body.porPrenda[0].nombrePrenda).toBe('Camiseta cuello redondo');
     await http.get(`${API}/reportes/ventas?desde=ayer&hasta=hoy`).set(auth(tAdmin)).expect(400);
+  });
+
+  it('bitácora (política n.º 9): registra quién y cuándo envía, paga y cambia precios; solo ADMIN la consulta', async () => {
+    const id = await crearYEnviar();
+    await http.post(`${API}/pedidos/${id}/aceptar`).set(auth(tCliente)).expect(200);
+    await http
+      .post(`${API}/pedidos/${id}/pagos`)
+      .set(auth(tAdmin))
+      .send({ tipo: 'ANTICIPO', medio: 'EFECTIVO', monto: '109.25' })
+      .expect(201);
+    // Una acción rechazada (409) no se registra
+    await http.post(`${API}/pedidos/${id}/rechazar`).set(auth(tCliente)).expect(409);
+
+    const r = await http.get(`${API}/auditoria?idRecurso=${id}`).set(auth(tAdmin)).expect(200);
+    expect(r.body.map((e: { accion: string }) => e.accion)).toEqual([
+      'PAGO_REGISTRADO',
+      'COTIZACION_ACEPTADA',
+      'COTIZACION_ENVIADA',
+    ]);
+    expect(r.body[0]).toMatchObject({
+      idUsuario: IDS.admin,
+      rol: 'ADMIN',
+      recurso: 'pedido',
+      detalle: { tipo: 'ANTICIPO', medio: 'EFECTIVO', monto: '109.25' },
+    });
+    expect(r.body[1]).toMatchObject({ idUsuario: IDS.cliente, rol: 'CLIENTE' });
+    expect(new Date(r.body[0].fecha).getTime()).toBeGreaterThan(Date.now() - 60_000);
+
+    const precios = await http.get(`${API}/auditoria?accion=PRENDA_EDITADA`).set(auth(tAdmin)).expect(200);
+    expect(precios.body.length).toBeGreaterThanOrEqual(1);
+    expect(precios.body.some((e: { detalle: { precioBase?: number } }) => e.detalle?.precioBase === 8.9)).toBe(true);
+
+    await http.get(`${API}/auditoria`).set(auth(tCliente)).expect(403);
+    await http.get(`${API}/auditoria?limite=999`).set(auth(tAdmin)).expect(400);
   });
 });

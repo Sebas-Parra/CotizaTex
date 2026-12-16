@@ -2,12 +2,16 @@
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+
+import pytest
 
 from app.config import get_settings
 from app.db import SessionLocal
 from app.ia.proveedor import CloudflareWorkersAI, ProveedorIAMock, crear_proveedor
 from app.imagenes import validar_imagen
-from app.models import GeneracionIA
+from app.main import app
+from app.models import CupoIADiario, GeneracionIA
 from app.servicios import cupo_ia
 
 URL = "/api/diseno/ia/generaciones"
@@ -138,3 +142,48 @@ def test_otro_cliente_no_puede_generar(cliente_http, ms1, estado_usuario) -> Non
     assert generar(cliente_http, pedido).status_code == 403
     with SessionLocal() as db:
         assert db.query(GeneracionIA).count() == 0
+
+
+# ---- RNF-08: cupo global diario ----
+
+
+def test_cupo_diario_bloquea_al_llegar_al_maximo() -> None:
+    dia = date(2026, 12, 16)
+    with SessionLocal() as db:
+        assert cupo_ia.reservar_diario(db, 2, dia) == 1
+        assert cupo_ia.reservar_diario(db, 2, dia) == 2
+        with pytest.raises(cupo_ia.CupoDiarioAgotado):
+            cupo_ia.reservar_diario(db, 2, dia)
+        # Otro día tiene su propio cupo
+        assert cupo_ia.reservar_diario(db, 2, date(2026, 12, 17)) == 1
+        # Devolver libera un cupo y nunca baja de 0
+        cupo_ia.devolver_diario(db, dia)
+        assert cupo_ia.reservar_diario(db, 2, dia) == 2
+        for _ in range(5):
+            cupo_ia.devolver_diario(db, date(2026, 12, 17))
+        assert cupo_ia.reservar_diario(db, 2, date(2026, 12, 17)) == 1
+
+
+def test_generacion_con_cupo_diario_agotado_da_429_y_no_descuenta_intento(cliente_http, ms1) -> None:
+    pedido = ms1.crear_pedido()
+    app.dependency_overrides[get_settings] = lambda: get_settings().model_copy(update={"ia_max_diario": 0})
+    try:
+        r = generar(cliente_http, pedido)
+    finally:
+        app.dependency_overrides.pop(get_settings, None)
+    assert r.status_code == 429
+    assert "límite diario" in r.json()["mensaje"]
+    assert cupo(cliente_http, pedido)["usados"] == 0
+
+
+def test_fallo_del_proveedor_devuelve_el_cupo_diario(cliente_http, ms1, proveedor) -> None:
+    pedido = ms1.crear_pedido()
+    with SessionLocal() as db:
+        antes = db.get(CupoIADiario, cupo_ia.hoy())
+        usados_antes = antes.usados if antes else 0
+    proveedor.modo = "error"
+    r = generar(cliente_http, pedido)
+    assert r.status_code == 503
+    with SessionLocal() as db:
+        despues = db.get(CupoIADiario, cupo_ia.hoy())
+        assert (despues.usados if despues else 0) == usados_antes

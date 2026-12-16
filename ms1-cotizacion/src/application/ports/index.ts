@@ -11,6 +11,8 @@ export interface UsuarioActual {
   id: string;
   email: string;
   roles: string[];
+  /** JWT original, para reenviarlo a otro microservicio en nombre del usuario. */
+  token?: string;
 }
 
 export interface FiltroPedidos {
@@ -62,6 +64,14 @@ export interface CatalogoRepositorio {
   existeNombreZona(nombre: string, excluirId?: number): Promise<boolean>;
 }
 
+/**
+ * Diagrama de estados (Borrador → Por revisar): el pedido debe tener un Diseño_Prenda validado.
+ * Lo consulta en MS3 con el token del usuario; lanza ServicioNoDisponibleError si MS3 no responde.
+ */
+export interface VerificadorDisenos {
+  tieneDisenos(idPedido: string, token: string): Promise<boolean>;
+}
+
 /** Correos al cliente (RF-06, RF-10). Las implementaciones no deben lanzar errores. */
 export interface Notificador {
   cotizacionEnviada(pedido: Pedido, pdf: Buffer): Promise<void>;
@@ -77,10 +87,40 @@ export interface Reloj {
   ahora(): Date;
 }
 
+/** Política de seguridad n.º 9: acciones sensibles con fecha, hora y usuario responsable. */
+export interface EventoAuditoria {
+  accion: string;
+  /** null cuando la acción la ejecuta el sistema (tarea programada). */
+  idUsuario: string | null;
+  rol: string;
+  recurso: string;
+  idRecurso?: string | null;
+  detalle?: Record<string, unknown> | null;
+}
+
+export interface RegistroAuditoria extends EventoAuditoria {
+  idAuditoria: number;
+  fecha: Date;
+}
+
+export interface FiltroAuditoria {
+  accion?: string;
+  idRecurso?: string;
+  limite: number;
+}
+
+export interface Bitacora {
+  /** No debe lanzar errores: un fallo de auditoría no deshace la acción del usuario. */
+  registrar(evento: EventoAuditoria): Promise<void>;
+  listar(filtro: FiltroAuditoria): Promise<RegistroAuditoria[]>;
+}
+
 export const TOKENS = {
   PedidoRepositorio: Symbol('PedidoRepositorio'),
   CatalogoRepositorio: Symbol('CatalogoRepositorio'),
   Notificador: Symbol('Notificador'),
   GeneradorPdf: Symbol('GeneradorPdf'),
   Reloj: Symbol('Reloj'),
+  Bitacora: Symbol('Bitacora'),
+  VerificadorDisenos: Symbol('VerificadorDisenos'),
 } as const;

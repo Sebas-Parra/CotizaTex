@@ -21,6 +21,7 @@ import {
   ConflictoEstadoError,
   NoEncontradoError,
   ReglaNegocioError,
+  ServicioNoDisponibleError,
   ValidacionError,
 } from '../../../src/domain/errores';
 import { EstadoPedido as E } from '../../../src/domain/estado-pedido';
@@ -43,6 +44,7 @@ function montar() {
   const reloj = new RelojFijo(FECHA_BASE);
   const notificador = notificadorSimulado();
   const pdf = pdfSimulado();
+  const disenos = { tieneDisenos: jest.fn().mockResolvedValue(true) };
   const calcular = new CalcularCotizacion(catalogo);
   return {
     pedidos,
@@ -54,7 +56,8 @@ function montar() {
     crear: new CrearPedido(calcular, pedidos, reloj),
     actualizar: new ActualizarPedido(calcular, pedidos),
     consultar: new ConsultarPedidos(pedidos),
-    revision: new SolicitarRevision(pedidos),
+    disenos,
+    revision: new SolicitarRevision(pedidos, disenos),
     enviar: new EnviarCotizacion(pedidos, pdf, notificador, reloj),
     responder: new ResponderCotizacion(pedidos, reloj),
     pagar: new RegistrarPago(pedidos, reloj),
@@ -197,6 +200,33 @@ describe('Casos de uso de cotización (application)', () => {
     await expect(s.revision.ejecutar(CLIENTE, 'x')).rejects.toThrow(NoEncontradoError);
   });
 
+  it('solicitar revisión exige al menos un diseño validado en MS3 y reenvía el token del usuario', async () => {
+    const s = montar();
+    const p = await s.crear.ejecutar(CLIENTE, lineasCasoObligatorio());
+    const id = p.idPedido as string;
+    s.disenos.tieneDisenos.mockResolvedValueOnce(false);
+    await expect(s.revision.ejecutar({ ...CLIENTE, token: 'jwt-cliente' }, id)).rejects.toThrow(ReglaNegocioError);
+    expect(s.disenos.tieneDisenos).toHaveBeenCalledWith(id, 'jwt-cliente');
+    expect((await s.pedidos.obtenerPorId(id))?.estado).toBe(E.BORRADOR);
+    expect((await s.revision.ejecutar(CLIENTE, id)).estado).toBe(E.POR_REVISAR);
+  });
+
+  it('si MS3 no responde, la revisión falla con 503 y el pedido sigue en Borrador', async () => {
+    const s = montar();
+    const p = await s.crear.ejecutar(CLIENTE, lineasCasoObligatorio());
+    s.disenos.tieneDisenos.mockRejectedValueOnce(new ServicioNoDisponibleError('MS3 caído'));
+    await expect(s.revision.ejecutar(CLIENTE, p.idPedido as string)).rejects.toThrow(ServicioNoDisponibleError);
+    expect((await s.pedidos.obtenerPorId(p.idPedido as string))?.estado).toBe(E.BORRADOR);
+  });
+
+  it('no consulta a MS3 si la transición es inválida', async () => {
+    const s = montar();
+    const id = await pedidoEnviado(s);
+    s.disenos.tieneDisenos.mockClear();
+    await expect(s.revision.ejecutar(CLIENTE, id)).rejects.toThrow(ConflictoEstadoError);
+    expect(s.disenos.tieneDisenos).not.toHaveBeenCalled();
+  });
+
   it('VencerCotizaciones marca «Vencida» y notifica solo las expiradas (RF-14)', async () => {
     const s = montar();
     const vieja = await pedidoEnviado(s);
@@ -251,7 +281,9 @@ describe('Casos de uso de cotización (application)', () => {
       obtenerPorId: jest.fn().mockResolvedValue(null),
       listar: jest.fn(),
     };
-    await expect(new SolicitarRevision(repo).ejecutar(CLIENTE, 'x')).rejects.toThrow(NoEncontradoError);
+    await expect(new SolicitarRevision(repo, { tieneDisenos: jest.fn() }).ejecutar(CLIENTE, 'x')).rejects.toThrow(
+      NoEncontradoError,
+    );
     expect(repo.obtenerPorId).toHaveBeenCalledWith('x');
     expect(repo.guardar).not.toHaveBeenCalled();
   });

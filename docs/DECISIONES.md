@@ -46,8 +46,10 @@ Cuando la consigna era ambigua se eligió la opción más simple que cumple los 
     cuya `fecha_vencimiento` ya pasó. También existe `POST /tareas/vencer-cotizaciones` (ADMIN) para demostrarlo sin esperar.
 15. **Escalas de descuento.** Dos escalas activas no pueden solaparse (422). Si ninguna escala cubre la cantidad, el
     descuento es 0 %.
-16. **Correos sin bloquear el flujo.** Si Mailpit o MS2 no responden, el cambio de estado se guarda igual y el error se
-    registra en el log (el cliente puede descargar el PDF desde la web).
+16. **Correos sin bloquear el flujo.** Cada correo se intenta hasta 3 veces (espera de 1 s y luego 2 s; variables
+    `CORREO_INTENTOS` y `CORREO_ESPERA_MS`). Si todos fallan, el cambio de estado se guarda igual y se registra
+    `CORREO_FALLIDO` en la bitácora, sin el correo del cliente, para que el administrador lo vea; el cliente puede
+    descargar el PDF desde la web. Así se cumple «reintenta 3 veces y registra los fallos» del diagrama de componentes.
 17. **Reporte de ventas (RF-07).** Cuenta como venta todo pedido Aprobado, En producción, Listo o Entregado, filtrado por
     `fecha_creacion` en hora de Ecuador; incluye totales vendidos, cobrados, por cobrar, por prenda y por día.
 18. **Pruebas de integración con `postgres-test`** del compose (perfil `test`, puerto 5433, en tmpfs) en lugar de
@@ -84,3 +86,42 @@ Cuando la consigna era ambigua se eligió la opción más simple que cumple los 
     30×40 cm y Manga de ~11×11 cm. El arrastre usa *pointer events* (mouse y táctil) y se limita al área.
 29. **Total en vivo**: cada cambio del formulario llama a `POST /api/cotizacion/calcular` (con 350 ms de espera); el
     navegador nunca calcula precios.
+
+## Seguridad (Taller de vulnerabilidades y riesgos)
+
+30. **Límites de uso en dos capas (V-04, política n.º 8).** El gateway Nginx limita por usuario: la clave es el token
+    `Authorization`, porque todas las peticiones del frontend llegan desde el contenedor del BFF y la IP no distingue
+    usuarios. Sin sesión limita por IP. Valores: 20 r/s general (ráfaga 40), 6 generaciones de IA/min, 20 subidas/min
+    y 60 peticiones anónimas/min (login, registro, reenvío y activación). Excedido el límite responde **429** en JSON.
+    Como la IP del BFF es compartida, la protección contra fuerza bruta se hace **por cuenta en MS2**:
+    5 intentos fallidos por correo o usuario cada 15 min (el sexto, aunque sea correcto, recibe 429) y 3 reenvíos del
+    correo de verificación cada 15 min. Los contadores de MS2 viven en memoria (una sola instancia) y se reinician
+    al reiniciar el servicio.
+31. **Bitácora de acciones sensibles (política n.º 9).** Tabla `cotizacion.auditoria` con un decorador `@Auditar` y un
+    interceptor global en MS1. Solo se registran las acciones que terminan bien; un fallo al escribir la bitácora se
+    registra en el log y no deshace la acción del usuario. Cubre: catálogo y precios, envío, aceptación y rechazo de
+    cotizaciones, pagos, cambios de estado y vencimientos (manual y tarea diaria, esta con rol `SISTEMA`).
+    `GET /api/cotizacion/auditoria` (solo ADMIN) y la pantalla «Bitácora» la muestran. En `detalle` se guarda el
+    cuerpo de la petición (máx. 2000 caracteres), que en MS1 nunca lleva contraseñas.
+32. **Tope diario global de IA (RNF-08).** Además de las 5 generaciones por pedido, `diseno.cupo_ia_diario` limita las
+    generaciones de todo el sistema por día (hora de Ecuador) con el mismo `UPDATE … WHERE usados < límite`.
+    `IA_MAX_DIARIO` (100 por defecto). Si se agota, responde 429 y no descuenta el intento del pedido. Si el
+    proveedor falla, también se devuelve el cupo del día.
+33. **Cabeceras de seguridad** en el gateway: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+    `Referrer-Policy` y `server_tokens off`. HTTPS queda a cargo del despliegue (proxy o certificado); en local se usa HTTP.
+34. **Sanitización (V-03).** React escapa todo el texto que muestra (no se usa `dangerouslySetInnerHTML`) y el PDF se
+    dibuja con PDFKit como texto plano, por lo que no se interpreta HTML. Las entradas se validan con
+    `class-validator` (MS1), Bean Validation (MS2) y Pydantic (MS3), con longitudes máximas.
+35. **Enlaces de cotización (V-05).** No hay enlaces públicos de cotización. El cliente ve su pedido y descarga el PDF
+    solo con sesión y siendo el dueño (403 para pedidos ajenos). Los ids son UUID v4 y los enlaces de verificación y
+    activación usan tokens aleatorios de 256 bits, de un solo uso y válidos por 24 h.
+
+## Flujo de trabajo
+
+36. **Ramas `develop` → `Pruebas` → `master`.** Se trabaja en `develop`; los cambios pasan a `Pruebas` por PR, donde el
+    CI además levanta el stack completo con Docker Compose y ejecuta el flujo E2E; `master` solo recibe PR desde
+    `Pruebas`. Detalle en `docs/FLUJO_RAMAS.md`.
+37. **Diseño obligatorio para solicitar la cotización.** El diagrama de estados exige un Diseño_Prenda validado para
+    pasar de «Borrador» a «Por revisar». MS1 lo consulta a MS3 (`GET /api/diseno/disenos?id_pedido=…`) reenviando el
+    JWT del cliente; todo diseño guardado en MS3 ya cumple ≥ 150 ppp. Sin diseños responde **422**; si MS3 no
+    responde, **503** y el pedido sigue en «Borrador». Primero se valida la transición, para no llamar a MS3 en vano.

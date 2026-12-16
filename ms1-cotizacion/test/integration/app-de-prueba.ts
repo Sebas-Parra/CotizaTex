@@ -32,6 +32,8 @@ export interface Contexto {
   prisma: PrismaService;
   reloj: RelojControlable;
   notificador: jest.Mocked<Notificador>;
+  /** Doble de MS3: por defecto todo pedido tiene diseños. */
+  disenos: { tieneDisenos: jest.Mock };
   token: (
     sub: string,
     roles: string[],
@@ -50,6 +52,7 @@ export async function crearApp(): Promise<Contexto> {
   const { privateKey: claveAjena } = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(publicKey)), kid: 'clave-prueba', alg: 'RS256' };
   const reloj = new RelojControlable();
+  const disenos = { tieneDisenos: jest.fn().mockResolvedValue(true) };
   const notificador: jest.Mocked<Notificador> = {
     cotizacionEnviada: jest.fn().mockResolvedValue(undefined),
     cotizacionVencida: jest.fn().mockResolvedValue(undefined),
@@ -66,6 +69,8 @@ export async function crearApp(): Promise<Contexto> {
     .useValue(notificador)
     .overrideProvider(TOKENS.Reloj)
     .useValue(reloj)
+    .overrideProvider(TOKENS.VerificadorDisenos)
+    .useValue(disenos)
     .compile();
 
   const app = moduleRef.createNestApplication({ logger: false });
@@ -83,5 +88,5 @@ export async function crearApp(): Promise<Contexto> {
       .setExpirationTime(o.expira ?? '1h')
       .sign(o.clave ?? privateKey);
 
-  return { app, prisma, reloj, notificador, token, claveAjena };
+  return { app, prisma, reloj, notificador, disenos, token, claveAjena };
 }

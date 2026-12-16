@@ -8,7 +8,7 @@ module.exports = {
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: ['src/domain/**/*.ts', 'src/application/**/*.ts'],
   coverageDirectory: '../docs/evidencias/ms1/coverage',
-  coverageReporters: ['html', 'lcov', 'text', 'text-summary', 'json-summary'],
+  coverageReporters: ['html', 'lcovonly', 'text', 'text-summary', 'json-summary'],
   coverageThreshold: {
     './src/domain/': { statements: 70, branches: 70, functions: 70, lines: 70 },
     './src/application/': { statements: 70, branches: 70, functions: 70, lines: 70 },
