@@ -7,24 +7,37 @@ import { ResumenPedido } from '@/components/ResumenPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
-import type { Pedido } from '@/lib/tipos';
+import type { EstadoPedido, Pedido } from '@/lib/tipos';
+
+interface ReporteResumen {
+  cantidadPedidos: number;
+  prendasVendidas: number;
+  totalVendido: number;
+}
+
+const ESTADOS_VENTA: EstadoPedido[] = ['Aprobado', 'En producción', 'Listo', 'Entregado'];
+const ESTADOS_PRODUCCION: EstadoPedido[] = ['Aprobado', 'En producción', 'Listo'];
+const ESTADOS_ENVIADOS: EstadoPedido[] = ['Enviada', 'Aceptada', 'Rechazada', 'Vencida', ...ESTADOS_VENTA];
+
+const hoyIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+const inicioMesIso = () => `${hoyIso().slice(0, 8)}01`;
 
 export default function Cotizaciones() {
   const { notificar } = useToast();
-  const [pendientes, setPendientes] = useState<Pedido[] | null>(null);
-  const [enviadas, setEnviadas] = useState<Pedido[]>([]);
+  const [todos, setTodos] = useState<Pedido[] | null>(null);
+  const [reporte, setReporte] = useState<ReporteResumen | null>(null);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
-      const [p, e] = await Promise.all([
-        api<Pedido[]>(`cotizacion/pedidos?estado=${encodeURIComponent('Por revisar')}`),
-        api<Pedido[]>('cotizacion/pedidos?estado=Enviada,Aceptada'),
+      const [lista, rep] = await Promise.all([
+        api<Pedido[]>('cotizacion/pedidos'),
+        api<ReporteResumen>(`cotizacion/reportes/ventas?desde=${inicioMesIso()}&hasta=${hoyIso()}`),
       ]);
-      setPendientes(p);
-      setEnviadas(e);
+      setTodos(lista);
+      setReporte(rep);
     } catch (err) {
       setError(mensajeError(err));
     }
@@ -35,8 +48,7 @@ export default function Cotizaciones() {
     setOcupado(p.idPedido);
     try {
       const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/enviar`, { method: 'POST' });
-      setPendientes((prev) => (prev ? prev.filter((item) => item.idPedido !== p.idPedido) : prev));
-      setEnviadas((prev) => [actualizado, ...prev.filter((item) => item.idPedido !== actualizado.idPedido)]);
+      setTodos((prev) => (prev ? prev.map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item)) : prev));
       notificar(`Cotización #${codigo(p.idPedido)} enviada al cliente con el PDF adjunto.`, 'exito');
     } catch (e) {
       notificar(mensajeError(e), 'error');
@@ -55,13 +67,49 @@ export default function Cotizaciones() {
     }
   }
 
+  const pendientes = todos?.filter((p) => p.estado === 'Por revisar') ?? null;
+  const enviadas = todos?.filter((p) => p.estado === 'Enviada' || p.estado === 'Aceptada') ?? [];
+
+  const inicioMes = inicioMesIso();
+  const cotizacionesMes = todos?.filter((p) => p.estado !== 'Borrador' && p.fechaCreacion.slice(0, 10) >= inicioMes).length ?? 0;
+  const universoConversion = todos?.filter((p) => ESTADOS_ENVIADOS.includes(p.estado)).length ?? 0;
+  const convertidas = todos?.filter((p) => ESTADOS_VENTA.includes(p.estado)).length ?? 0;
+  const tasaConversion = universoConversion > 0 ? Math.round((convertidas / universoConversion) * 100) : 0;
+  const enProduccion = todos?.filter((p) => ESTADOS_PRODUCCION.includes(p.estado)).length ?? 0;
+
   return (
     <>
-      <Titulo titulo="Cotizaciones" subtitulo="Revisa los pedidos y envía la cotización al cliente.">
+      <Titulo titulo="Panel del emprendedor" subtitulo="Supervisa cotizaciones, conversión del mes y envíos al cliente.">
         <button className="btn-secundario" onClick={vencer}>
           Revisar vencimientos
         </button>
       </Titulo>
+
+      {todos && (
+        <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="tarjeta">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">Cotizaciones del mes</dt>
+            <dd className="mt-1.5 text-2xl font-extrabold tabular-nums">{cotizacionesMes}</dd>
+            <p className="mt-1 text-xs text-cafe-medio">{pendientes?.length ?? 0} pendientes de envío</p>
+          </div>
+          <div className="tarjeta">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">Tasa de conversión</dt>
+            <dd className="mt-1.5 text-2xl font-extrabold tabular-nums">{tasaConversion} %</dd>
+            <p className="mt-1 text-xs text-cafe-medio">{convertidas} de {universoConversion} aprobadas</p>
+          </div>
+          <div className="tarjeta">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">Ventas del mes</dt>
+            <dd className="mt-1.5 text-2xl font-extrabold tabular-nums">{usd(reporte?.totalVendido ?? 0)}</dd>
+            <p className="mt-1 text-xs text-cafe-medio">{reporte?.prendasVendidas ?? 0} prendas vendidas</p>
+          </div>
+          <div className="tarjeta">
+            <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">En producción activa</dt>
+            <dd className="mt-1.5 text-2xl font-extrabold tabular-nums">{enProduccion}</dd>
+            <p className="mt-1 text-xs text-cafe-medio">Aprobados, en taller o listos</p>
+          </div>
+        </dl>
+      )}
+
       <div className="space-y-4">
         {error && <Alerta>{error}</Alerta>}
 
