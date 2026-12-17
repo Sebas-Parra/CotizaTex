@@ -93,7 +93,7 @@ export default function Reportes() {
       <form onSubmit={enviar} className="tarjeta mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label><span className="etiqueta">Desde</span><input type="date" name="desde" value={rango.desde} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} required className="campo" /></label>
         <label><span className="etiqueta">Hasta</span><input type="date" name="hasta" value={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} required className="campo" /></label>
-        <button className="btn-primario">Consultar</button>
+        <button type="submit" className="btn-primario">Consultar</button>
       </form>
       {errorCarga && !reporte && <Alerta>{errorCarga}</Alerta>}
       {cargando && <Cargando />}

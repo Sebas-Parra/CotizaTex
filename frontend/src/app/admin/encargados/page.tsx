@@ -11,6 +11,16 @@ import { guardarCache, leerCache } from '@/lib/cache';
 import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { UsuarioCuenta } from '@/lib/tipos';
 
+/** Valida el correo sin expresiones regulares con retroceso: usuario@dominio.tld, sin espacios. */
+function esCorreoValido(correo: string): boolean {
+  if (/\s/.test(correo)) return false;
+  const partes = correo.split('@');
+  if (partes.length !== 2) return false;
+  const [usuario, dominio] = partes;
+  const punto = dominio.lastIndexOf('.');
+  return usuario.length > 0 && punto > 0 && punto < dominio.length - 1;
+}
+
 function cedulaValida(c: string): boolean {
   if (!/^\d{10}$/.test(c)) return false;
   const prov = Number(c.slice(0, 2));
@@ -134,7 +144,7 @@ export default function Encargados() {
     if (!datos.nombreUsuario?.trim() || datos.nombreUsuario.trim().length < 3) {
       locales.nombreUsuario = 'Mínimo 3 caracteres';
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo ?? '')) {
+    if (!esCorreoValido(datos.correo ?? '')) {
       locales.correo = 'Ingresa un correo electrónico válido';
     }
     setErrores(locales);
@@ -203,17 +213,17 @@ export default function Encargados() {
                       {!u.correoVerificado ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-950 ring-1 ring-amber-400">
                           <span className="h-2 w-2 rounded-full bg-amber-600" aria-hidden />
-                          Pendiente de activación
+                          <span>Pendiente de activación</span>
                         </span>
                       ) : u.estadoActivo ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-950 ring-1 ring-emerald-400">
                           <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden />
-                          Activa
+                          <span>Activa</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-stone-200 px-3 py-1 text-xs font-bold text-stone-800 ring-1 ring-stone-400">
                           <span className="h-2 w-2 rounded-full bg-stone-600" aria-hidden />
-                          Desactivada
+                          <span>Desactivada</span>
                         </span>
                       )}
                     </td>
@@ -318,7 +328,7 @@ export default function Encargados() {
             >
               Cancelar
             </button>
-            <button className="btn-primario" disabled={creando}>
+            <button type="submit" className="btn-primario" disabled={creando}>
               {creando ? 'Creando…' : 'Crear y enviar enlace'}
             </button>
           </div>

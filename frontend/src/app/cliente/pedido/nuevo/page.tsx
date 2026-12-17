@@ -408,6 +408,7 @@ export default function ArmaTuPedido() {
                 return (
                   <label
                     key={z.idZona}
+                    aria-label={`Zona ${z.nombreZona}`}
                     className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl border-2 p-3 ${
                       activa ? 'border-cafe bg-arena-clara' : 'border-piedra/60'
                     }`}
@@ -488,7 +489,7 @@ export default function ArmaTuPedido() {
             ) : (
               <p className="text-sm text-cafe-medio">Completa al menos una talla y una zona en cada camiseta.</p>
             )}
-            <button className="btn-primario mt-4 w-full" disabled={!cotizacion || creando || calculando} onClick={crear}>
+            <button type="button" className="btn-primario mt-4 w-full" disabled={!cotizacion || creando || calculando} onClick={crear}>
               {creando ? 'Creando…' : 'Continuar al diseño'}
             </button>
           </div>

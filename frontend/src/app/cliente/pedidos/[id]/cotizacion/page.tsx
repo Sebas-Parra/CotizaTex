@@ -85,7 +85,7 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
             Al confirmar generaremos tu factura en PDF, te la enviaremos por correo y quedará lista para registrar el anticipo del 50 %.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            <button type="button"
               className="btn-primario"
               disabled={ocupado}
               onClick={() =>
@@ -144,14 +144,14 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
             <strong>{usd(pedido.anticipoMinimo)}</strong> para aprobar la producción.
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
+            <button type="button"
               className="btn-primario"
               disabled={ocupado}
               onClick={() => void accion('aceptar', '¡Cotización aceptada! Realiza el anticipo para iniciar la producción.')}
             >
               Aceptar cotización
             </button>
-            <button className="btn-peligro" disabled={ocupado} onClick={() => setConfirmarRechazo(true)}>
+            <button type="button" className="btn-peligro" disabled={ocupado} onClick={() => setConfirmarRechazo(true)}>
               Rechazar
             </button>
             <a href={`/bff/cotizacion/pedidos/${pedido.idPedido}/pdf`} className="btn-secundario">

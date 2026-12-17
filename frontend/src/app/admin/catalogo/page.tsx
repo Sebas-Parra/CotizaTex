@@ -20,6 +20,24 @@ type ModalCatalogo =
   | { tipo: 'escalas'; item: Escala | null }
   | { tipo: 'cuenta'; item: ConfiguracionPago };
 
+const TITULOS_MODAL: Record<'prendas' | 'zonas' | 'escalas', { nuevo: string; editar: string }> = {
+  prendas: { nuevo: 'Nueva prenda', editar: 'Editar prenda' },
+  zonas: { nuevo: 'Nueva zona de impresión', editar: 'Editar zona de impresión' },
+  escalas: { nuevo: 'Nueva escala de descuento', editar: 'Editar escala de descuento' },
+};
+
+function tituloDeModal(modal: ModalCatalogo | null): string {
+  if (!modal) return '';
+  if (modal.tipo === 'cuenta') return 'Cuenta de cobro QR / Deuna';
+  const titulos = TITULOS_MODAL[modal.tipo];
+  return modal.item ? titulos.editar : titulos.nuevo;
+}
+
+function textoGuardar(guardando: boolean, editando: boolean, crear: string): string {
+  if (guardando) return 'Guardando…';
+  return editando ? 'Guardar cambios' : crear;
+}
+
 interface PorEliminar {
   recurso: Recurso;
   id: number;
@@ -108,7 +126,8 @@ export default function CatalogoAdmin() {
   ): Promise<boolean> {
     setGuardando(true);
     try {
-      const guardado = await api<Prenda | Zona | Escala>(`cotizacion/${recurso}${id ? `/${id}` : ''}`, {
+      const sufijo = id ? `/${id}` : '';
+      const guardado = await api<Prenda | Zona | Escala>(`cotizacion/${recurso}${sufijo}`, {
         method: id ? 'PATCH' : 'POST',
         json: cuerpo,
       });
@@ -305,21 +324,7 @@ export default function CatalogoAdmin() {
 
   if (!cat) return errorCarga ? <Alerta>{errorCarga}</Alerta> : <Cargando />;
 
-  const tituloModal = modal
-    ? modal.tipo === 'cuenta'
-      ? 'Cuenta de cobro QR / Deuna'
-      : modal.tipo === 'prendas'
-        ? modal.item
-          ? 'Editar prenda'
-          : 'Nueva prenda'
-        : modal.tipo === 'zonas'
-          ? modal.item
-            ? 'Editar zona de impresión'
-            : 'Nueva zona de impresión'
-          : modal.item
-            ? 'Editar escala de descuento'
-            : 'Nueva escala de descuento'
-    : '';
+  const tituloModal = tituloDeModal(modal);
 
   return (
     <>
@@ -694,7 +699,7 @@ export default function CatalogoAdmin() {
               <button type="button" className="btn-secundario" onClick={() => setModal(null)}>
                 Cancelar
               </button>
-              <button className="btn-primario" disabled={guardando}>
+              <button type="submit" className="btn-primario" disabled={guardando}>
                 {guardando ? 'Guardando…' : 'Guardar cuenta'}
               </button>
             </div>
@@ -733,8 +738,8 @@ export default function CatalogoAdmin() {
               <button type="button" className="btn-secundario" onClick={() => setModal(null)}>
                 Cancelar
               </button>
-              <button className="btn-primario" disabled={guardando}>
-                {guardando ? 'Guardando…' : modal.item ? 'Guardar cambios' : 'Crear prenda'}
+              <button type="submit" className="btn-primario" disabled={guardando}>
+                {textoGuardar(guardando, Boolean(modal.item), 'Crear prenda')}
               </button>
             </div>
           </form>
@@ -773,8 +778,8 @@ export default function CatalogoAdmin() {
               <button type="button" className="btn-secundario" onClick={() => setModal(null)}>
                 Cancelar
               </button>
-              <button className="btn-primario" disabled={guardando}>
-                {guardando ? 'Guardando…' : modal.item ? 'Guardar cambios' : 'Crear zona'}
+              <button type="submit" className="btn-primario" disabled={guardando}>
+                {textoGuardar(guardando, Boolean(modal.item), 'Crear zona')}
               </button>
             </div>
           </form>
@@ -832,8 +837,8 @@ export default function CatalogoAdmin() {
               <button type="button" className="btn-secundario" onClick={() => setModal(null)}>
                 Cancelar
               </button>
-              <button className="btn-primario" disabled={guardando}>
-                {guardando ? 'Guardando…' : modal.item ? 'Guardar cambios' : 'Crear escala'}
+              <button type="submit" className="btn-primario" disabled={guardando}>
+                {textoGuardar(guardando, Boolean(modal.item), 'Crear escala')}
               </button>
             </div>
           </form>

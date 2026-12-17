@@ -201,6 +201,67 @@ export interface ResumenPagoQr {
   motivoBloqueo: string | null;
 }
 
+const PAGADO_TOTALMENTE = 'Este enlace de pago está deshabilitado porque el pedido ya fue pagado en su totalidad.';
+
+interface EvaluacionPagoQr {
+  tipoPagoPermitido: TipoPago | null;
+  monto: Dinero;
+  motivoBloqueo: string | null;
+}
+
+const bloqueado = (tipo: TipoPago | null, motivo: string): EvaluacionPagoQr => ({
+  tipoPagoPermitido: tipo,
+  monto: CERO,
+  motivoBloqueo: motivo,
+});
+
+function evaluarAnticipoQr(pedido: Pedido, ahora: Date): EvaluacionPagoQr {
+  if (pedido.estaVencidaA(ahora)) return bloqueado('ANTICIPO', 'La cotización venció y ya no admite anticipos.');
+  const comprometido = redondear(pedido.anticipoPagado.plus(pedido.anticipoPendienteVerificacion));
+  const faltanteMinimo = redondear(pedido.anticipoMinimo.minus(comprometido));
+  if (faltanteMinimo.lte(0)) {
+    return bloqueado(
+      'ANTICIPO',
+      `Ya tienes transferencias por $${comprometido.toFixed(2)} que cubren el anticipo mínimo ($${pedido.anticipoMinimo.toFixed(2)}). Espera a que el administrador las valide.`,
+    );
+  }
+  if (redondear(pedido.total.minus(comprometido)).lte(0)) {
+    return bloqueado('ANTICIPO', 'El monto total del pedido ya está cubierto.');
+  }
+  return { tipoPagoPermitido: 'ANTICIPO', monto: faltanteMinimo, motivoBloqueo: null };
+}
+
+function evaluarSaldoQr(pedido: Pedido): EvaluacionPagoQr {
+  const disponible = redondear(pedido.saldoPendiente.minus(pedido.saldoPendienteVerificacion));
+  if (disponible.gt(0)) return { tipoPagoPermitido: 'SALDO', monto: disponible, motivoBloqueo: null };
+  return bloqueado(
+    'SALDO',
+    pedido.saldoPendienteVerificacion.gt(0)
+      ? 'Ya tienes transferencias en verificación que cubren el saldo pendiente. Espera a que el administrador las valide.'
+      : PAGADO_TOTALMENTE,
+  );
+}
+
+/** Qué pago admite el enlace QR según el estado del pedido (anticipo, saldo o ninguno). */
+function evaluarPagoQr(pedido: Pedido, ahora: Date): EvaluacionPagoQr {
+  switch (pedido.estado) {
+    case EstadoPedido.ACEPTADA:
+      return evaluarAnticipoQr(pedido, ahora);
+    case EstadoPedido.LISTO:
+      return evaluarSaldoQr(pedido);
+    case EstadoPedido.APROBADO:
+    case EstadoPedido.EN_PRODUCCION:
+      return bloqueado(
+        null,
+        'El anticipo ya fue aprobado. El pago del saldo por QR se habilitará cuando tu pedido esté listo para entrega.',
+      );
+    case EstadoPedido.ENTREGADO:
+      return bloqueado(null, PAGADO_TOTALMENTE);
+    default:
+      return bloqueado(null, 'Este pedido no admite pagos en su estado actual.');
+  }
+}
+
 export class ConsultarPagoQr {
   constructor(
     private readonly pedidos: PedidoRepositorio,
@@ -210,55 +271,10 @@ export class ConsultarPagoQr {
 
   async ejecutar(idPedido: string): Promise<ResumenPagoQr> {
     const [pedido, cuenta] = await Promise.all([cargarPedido(this.pedidos, idPedido), this.configRepo.obtener()]);
-    const ahora = this.reloj.ahora();
-    const esAnticipo = pedido.estado === EstadoPedido.ACEPTADA;
-    const esSaldo = pedido.estado === EstadoPedido.LISTO;
-    const enTaller = pedido.estado === EstadoPedido.APROBADO || pedido.estado === EstadoPedido.EN_PRODUCCION;
-
-    let tipoPagoPermitido: TipoPago | null = null;
-    let montoSugerido = CERO;
-    let montoMaximoPermitido = CERO;
-    let puedePagar = false;
-    let motivoBloqueo: string | null = null;
-
-    if (esAnticipo) {
-      tipoPagoPermitido = 'ANTICIPO';
-      if (pedido.estaVencidaA(ahora)) {
-        motivoBloqueo = 'La cotización venció y ya no admite anticipos.';
-      } else {
-        const comprometido = redondear(pedido.anticipoPagado.plus(pedido.anticipoPendienteVerificacion));
-        const restanteTotal = redondear(pedido.total.minus(comprometido));
-        const faltanteMinimo = redondear(pedido.anticipoMinimo.minus(comprometido));
-        if (faltanteMinimo.lte(0)) {
-          motivoBloqueo = `Ya tienes transferencias por $${comprometido.toFixed(2)} que cubren el anticipo mínimo ($${pedido.anticipoMinimo.toFixed(2)}). Espera a que el administrador las valide.`;
-        } else if (restanteTotal.lte(0)) {
-          motivoBloqueo = 'El monto total del pedido ya está cubierto.';
-        } else {
-          puedePagar = true;
-          montoMaximoPermitido = faltanteMinimo;
-          montoSugerido = faltanteMinimo;
-        }
-      }
-    } else if (esSaldo) {
-      tipoPagoPermitido = 'SALDO';
-      const disponible = redondear(pedido.saldoPendiente.minus(pedido.saldoPendienteVerificacion));
-      if (disponible.lte(0)) {
-        motivoBloqueo = pedido.saldoPendienteVerificacion.gt(0)
-          ? 'Ya tienes transferencias en verificación que cubren el saldo pendiente. Espera a que el administrador las valide.'
-          : 'Este enlace de pago está deshabilitado porque el pedido ya fue pagado en su totalidad.';
-      } else {
-        puedePagar = true;
-        montoMaximoPermitido = disponible;
-        montoSugerido = disponible;
-      }
-    } else if (enTaller) {
-      motivoBloqueo =
-        'El anticipo ya fue aprobado. El pago del saldo por QR se habilitará cuando tu pedido esté listo para entrega.';
-    } else if (pedido.estado === EstadoPedido.ENTREGADO) {
-      motivoBloqueo = 'Este enlace de pago está deshabilitado porque el pedido ya fue pagado en su totalidad.';
-    } else {
-      motivoBloqueo = 'Este pedido no admite pagos en su estado actual.';
-    }
+    const { tipoPagoPermitido, monto, motivoBloqueo } = evaluarPagoQr(pedido, this.reloj.ahora());
+    const puedePagar = motivoBloqueo === null;
+    const montoSugerido = monto;
+    const montoMaximoPermitido = monto;
 
     const num = (d: Dinero) => Number(d.toFixed(2));
     return {

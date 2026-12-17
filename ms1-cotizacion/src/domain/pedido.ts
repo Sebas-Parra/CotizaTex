@@ -52,6 +52,13 @@ export const ESTADOS_PRODUCCION: readonly NombreEstado[] = [
 
 const ESTADOS_VENCIBLES: readonly NombreEstado[] = [EstadoPedido.ENVIADA, EstadoPedido.ACEPTADA];
 
+/** Estados en los que un anticipo pendiente puede verificarse después de la aprobación. */
+const ESTADOS_CON_ANTICIPO_TARDIO: NombreEstado[] = [
+  EstadoPedido.APROBADO,
+  EstadoPedido.EN_PRODUCCION,
+  EstadoPedido.LISTO,
+];
+
 export class Pedido {
   private constructor(private props: PedidoProps) {}
 
@@ -241,31 +248,7 @@ export class Pedido {
       throw new ConflictoEstadoError('Solo se pueden verificar pagos pendientes');
     }
     if (pago.tipo === 'ANTICIPO') {
-      if (this.props.estado === EstadoPedido.ACEPTADA) {
-        if (this.estaVencidaA(ahora)) {
-          throw new ReglaNegocioError(
-            'La cotización venció: el anticipo debía verificarse antes de la fecha de vencimiento',
-          );
-        }
-        if (this.props.anticipoPagado.plus(pago.monto).gt(this.props.total)) {
-          throw new ReglaNegocioError('El pago supera el total del pedido');
-        }
-        this.props.anticipoPagado = redondear(this.props.anticipoPagado.plus(pago.monto));
-        if (this.props.anticipoPagado.gte(this.anticipoMinimo)) {
-          this.transicionar(EstadoPedido.APROBADO);
-        }
-      } else if (
-        ([EstadoPedido.APROBADO, EstadoPedido.EN_PRODUCCION, EstadoPedido.LISTO] as NombreEstado[]).includes(
-          this.props.estado,
-        )
-      ) {
-        if (pago.monto.gt(this.saldoPendiente)) {
-          throw new ReglaNegocioError(`El pago supera el saldo pendiente ($${this.saldoPendiente.toFixed(2)})`);
-        }
-        this.props.anticipoPagado = redondear(this.props.anticipoPagado.plus(pago.monto));
-      } else {
-        throw new ConflictoEstadoError('El pedido no admite la verificación de este anticipo en su estado actual');
-      }
+      this.aplicarAnticipoVerificado(pago.monto, ahora);
     } else {
       this.validarSaldo(pago.monto, 'VERIFICADO');
       this.props.saldoPagado = redondear(this.props.saldoPagado.plus(pago.monto));
@@ -273,6 +256,35 @@ export class Pedido {
     const actualizado: Pago = { ...pago, estado: 'VERIFICADO' };
     this.props.pagos = this.props.pagos.map((p) => (p.idPago === idPago ? actualizado : p));
     return actualizado;
+  }
+
+  private aplicarAnticipoVerificado(monto: Dinero, ahora: Date): void {
+    if (this.props.estado === EstadoPedido.ACEPTADA) {
+      this.aplicarAnticipoDeAprobacion(monto, ahora);
+      return;
+    }
+    if (!ESTADOS_CON_ANTICIPO_TARDIO.includes(this.props.estado)) {
+      throw new ConflictoEstadoError('El pedido no admite la verificación de este anticipo en su estado actual');
+    }
+    if (monto.gt(this.saldoPendiente)) {
+      throw new ReglaNegocioError(`El pago supera el saldo pendiente ($${this.saldoPendiente.toFixed(2)})`);
+    }
+    this.props.anticipoPagado = redondear(this.props.anticipoPagado.plus(monto));
+  }
+
+  private aplicarAnticipoDeAprobacion(monto: Dinero, ahora: Date): void {
+    if (this.estaVencidaA(ahora)) {
+      throw new ReglaNegocioError(
+        'La cotización venció: el anticipo debía verificarse antes de la fecha de vencimiento',
+      );
+    }
+    if (this.props.anticipoPagado.plus(monto).gt(this.props.total)) {
+      throw new ReglaNegocioError('El pago supera el total del pedido');
+    }
+    this.props.anticipoPagado = redondear(this.props.anticipoPagado.plus(monto));
+    if (this.props.anticipoPagado.gte(this.anticipoMinimo)) {
+      this.transicionar(EstadoPedido.APROBADO);
+    }
   }
 
   rechazarPago(idPago: string): Pago {

@@ -146,7 +146,7 @@ export default function TableroProduccion() {
                             </div>
                           </div>
                         )}
-                        <button className="btn-primario w-full" disabled={ocupado !== null || bloqueado} onClick={() => avanzar(p, col.siguiente)}>
+                        <button type="button" className="btn-primario w-full" disabled={ocupado !== null || bloqueado} onClick={() => avanzar(p, col.siguiente)}>
                           {ocupado === p.idPedido ? 'Actualizando…' : col.accion}
                         </button>
                         {bloqueado && <p className="text-xs text-cafe-medio">El administrador debe registrar el saldo antes de la entrega.</p>}

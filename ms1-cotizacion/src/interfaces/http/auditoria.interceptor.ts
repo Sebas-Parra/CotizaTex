@@ -69,69 +69,69 @@ function objeto(valor: unknown): Record<string, unknown> | null {
   return valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : null;
 }
 
+type Detalle = Record<string, unknown>;
+type ArmadorDetalle = (resp: Detalle, base: Detalle | null, params?: Record<string, string>) => Detalle | null;
+
+const conBase = (extra: Detalle, base: Detalle | null): Detalle => ({ ...extra, ...(base ?? {}) });
+
+function datosPago(pago: Detalle, medioPorDefecto?: string): Detalle {
+  return {
+    tipo: pago.tipo,
+    medio: pago.medio ?? medioPorDefecto,
+    monto: pago.monto,
+    ...(pago.referencia ? { referencia: pago.referencia } : {}),
+  };
+}
+
+const conNombrePrenda: ArmadorDetalle = (r, b) =>
+  typeof r.nombrePrenda === 'string' ? conBase({ nombrePrenda: r.nombrePrenda }, b) : null;
+const conNombreZona: ArmadorDetalle = (r, b) =>
+  typeof r.nombreZona === 'string' ? conBase({ nombreZona: r.nombreZona }, b) : null;
+const conRango: ArmadorDetalle = (r, b) =>
+  r.cantidadMinima === undefined ? null : conBase({ rango: `${r.cantidadMinima}–${r.cantidadMaxima}` }, b);
+const conTotales: ArmadorDetalle = (r) => {
+  if (r.total === undefined) return null;
+  return { total: r.total, ...(r.anticipoMinimo === undefined ? {} : { anticipoMinimo: r.anticipoMinimo }) };
+};
+const conPagoDeLista: ArmadorDetalle = (r, _b, params) => {
+  if (!Array.isArray(r.pagos)) return null;
+  const pago = objeto(r.pagos.find((p) => objeto(p)?.idPago === params?.idPago));
+  return pago ? datosPago(pago) : null;
+};
+
+/** Datos útiles por acción; si el armador devuelve null se guarda el cuerpo de la petición. */
+const ARMADORES: Record<string, ArmadorDetalle> = {
+  PRENDA_CREADA: conNombrePrenda,
+  PRENDA_EDITADA: conNombrePrenda,
+  ZONA_CREADA: conNombreZona,
+  ZONA_EDITADA: conNombreZona,
+  ESCALA_CREADA: conRango,
+  ESCALA_EDITADA: conRango,
+  COTIZACION_ACEPTADA: conTotales,
+  COTIZACION_ENVIADA: conTotales,
+  COTIZACION_RECHAZADA: conTotales,
+  VENCIMIENTO_MANUAL: (r) => ({
+    revisados: typeof r.revisados === 'number' ? r.revisados : 0,
+    vencidos: Array.isArray(r.vencidos) ? r.vencidos.length : 0,
+  }),
+  PAGO_VERIFICADO: conPagoDeLista,
+  PAGO_RECHAZADO: conPagoDeLista,
+  TRANSFERENCIA_ENVIADA: (r) => {
+    const pago = objeto(r.pago);
+    return pago ? datosPago(pago, 'TRANSFERENCIA') : null;
+  },
+  CUENTA_PAGO_EDITADA: (r) => ({ banco: r.banco, titular: r.titular, numeroCuenta: r.numeroCuenta }),
+};
+
 function construirDetalle(
   accion: string,
   cuerpo: unknown,
   respuesta: unknown,
   params?: Record<string, string>,
-): Record<string, unknown> | null {
+): Detalle | null {
   const base = resumir(cuerpo);
   const resp = objeto(respuesta);
-  if (!resp) return base;
-
-  if ((accion === 'PRENDA_CREADA' || accion === 'PRENDA_EDITADA') && typeof resp.nombrePrenda === 'string') {
-    return { nombrePrenda: resp.nombrePrenda, ...(base ?? {}) };
-  }
-  if ((accion === 'ZONA_CREADA' || accion === 'ZONA_EDITADA') && typeof resp.nombreZona === 'string') {
-    return { nombreZona: resp.nombreZona, ...(base ?? {}) };
-  }
-  if ((accion === 'ESCALA_CREADA' || accion === 'ESCALA_EDITADA') && resp.cantidadMinima !== undefined) {
-    return { rango: `${resp.cantidadMinima}–${resp.cantidadMaxima}`, ...(base ?? {}) };
-  }
-  if (accion === 'COTIZACION_ACEPTADA' || accion === 'COTIZACION_ENVIADA' || accion === 'COTIZACION_RECHAZADA') {
-    if (resp.total !== undefined) {
-      return {
-        total: resp.total,
-        ...(resp.anticipoMinimo !== undefined ? { anticipoMinimo: resp.anticipoMinimo } : {}),
-      };
-    }
-  }
-  if (accion === 'VENCIMIENTO_MANUAL') {
-    return {
-      revisados: typeof resp.revisados === 'number' ? resp.revisados : 0,
-      vencidos: Array.isArray(resp.vencidos) ? resp.vencidos.length : 0,
-    };
-  }
-  if ((accion === 'PAGO_VERIFICADO' || accion === 'PAGO_RECHAZADO') && Array.isArray(resp.pagos)) {
-    const idPago = params?.idPago;
-    const encontrado = resp.pagos.find((p) => objeto(p)?.idPago === idPago);
-    const pagoObj = objeto(encontrado);
-    if (pagoObj) {
-      return {
-        tipo: pagoObj.tipo,
-        medio: pagoObj.medio,
-        monto: pagoObj.monto,
-        ...(pagoObj.referencia ? { referencia: pagoObj.referencia } : {}),
-      };
-    }
-  }
-  if (accion === 'TRANSFERENCIA_ENVIADA') {
-    const pagoObj = objeto(resp.pago);
-    if (pagoObj) {
-      return {
-        tipo: pagoObj.tipo,
-        medio: pagoObj.medio ?? 'TRANSFERENCIA',
-        monto: pagoObj.monto,
-        ...(pagoObj.referencia ? { referencia: pagoObj.referencia } : {}),
-      };
-    }
-  }
-  if (accion === 'CUENTA_PAGO_EDITADA') {
-    return {
-      banco: resp.banco,
-      titular: resp.titular,
-      numeroCuenta: resp.numeroCuenta,
-    };
-  }
-  return base;
+  const armador = new Map(Object.entries(ARMADORES)).get(accion);
+  if (!resp || !armador) return base;
+  return armador(resp, base, params) ?? base;
 }

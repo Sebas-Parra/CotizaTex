@@ -162,7 +162,7 @@ export default function GestionPedido({ params }: { params: { id: string } }) {
         <aside className="space-y-4 lg:self-start">
 
           {pedido.estado === 'Por revisar' && (
-            <button className="btn-primario w-full" disabled={ocupado} onClick={() => ejecutar(() => api(`cotizacion/pedidos/${params.id}/enviar`, { method: 'POST' }), 'Cotización enviada.')}>
+            <button type="button" className="btn-primario w-full" disabled={ocupado} onClick={() => ejecutar(() => api(`cotizacion/pedidos/${params.id}/enviar`, { method: 'POST' }), 'Cotización enviada.')}>
               Enviar cotización
             </button>
           )}
@@ -198,7 +198,7 @@ export default function GestionPedido({ params }: { params: { id: string } }) {
                       className="campo tabular-nums"
                     />
                   </label>
-                  <button className="btn-primario w-full" disabled={ocupado}>
+                  <button type="submit" className="btn-primario w-full" disabled={ocupado}>
                     Registrar cobro en efectivo
                   </button>
                 </>

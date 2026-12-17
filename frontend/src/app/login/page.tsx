@@ -73,15 +73,15 @@ function FormularioLogin() {
         <ul className="mt-8 space-y-3 border-t border-white/15 pt-6 text-sm text-crema/85">
           <li className="flex items-center gap-2.5">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-arena text-xs font-bold text-cafe">✓</span>
-            Cotizaciones exactas al instante
+            <span>Cotizaciones exactas al instante</span>
           </li>
           <li className="flex items-center gap-2.5">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-arena text-xs font-bold text-cafe">✓</span>
-            Vista previa 2D interactiva en centímetros
+            <span>Vista previa 2D interactiva en centímetros</span>
           </li>
           <li className="flex items-center gap-2.5">
             <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-arena text-xs font-bold text-cafe">✓</span>
-            Seguimiento desde aprobación hasta entrega
+            <span>Seguimiento desde aprobación hasta entrega</span>
           </li>
         </ul>
       </aside>
@@ -127,7 +127,7 @@ function FormularioLogin() {
               className="campo"
             />
           </div>
-          <button className="btn-primario w-full" disabled={enviando}>
+          <button type="submit" className="btn-primario w-full" disabled={enviando}>
             {enviando ? 'Ingresando…' : 'Ingresar'}
           </button>
         </form>

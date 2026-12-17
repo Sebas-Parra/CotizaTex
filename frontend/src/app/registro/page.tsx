@@ -117,7 +117,7 @@ export default function Registro() {
               {errores[c.nombre] && <p className="mt-1 text-xs text-red-700">{errores[c.nombre]}</p>}
             </div>
           ))}
-          <button className="btn-primario sm:col-span-2" disabled={enviando}>
+          <button type="submit" className="btn-primario sm:col-span-2" disabled={enviando}>
             {enviando ? 'Creando cuenta…' : 'Crear cuenta'}
           </button>
         </form>

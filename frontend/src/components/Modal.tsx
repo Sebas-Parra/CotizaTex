@@ -29,17 +29,19 @@ export function Modal({
   if (!abierto) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/45 p-4 backdrop-blur-[1px]"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-titulo"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onCerrar();
-      }}
-    >
+    <div className="fixed inset-0 z-50 grid place-items-center p-4">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="Cerrar ventana"
+        onClick={onCerrar}
+        className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[1px]"
+      />
       <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-piedra/60 bg-white p-6 shadow-2xl ${
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-titulo"
+        className={`relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-piedra/60 bg-white p-6 shadow-2xl ${
           ancho === 'amplio' ? 'max-w-4xl' : 'max-w-lg'
         }`}
       >

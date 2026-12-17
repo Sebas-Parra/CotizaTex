@@ -11,10 +11,23 @@ function textoObligatorio(valor: string, campo: string, max: number): string {
 function normalizarUrlBase(url?: string | null): string | null {
   const limpio = url?.trim();
   if (!limpio) return null;
-  if (!/^https?:\/\/\S+$/i.test(limpio)) {
+  if (!esUrlWeb(limpio)) {
     throw new ValidacionError('La URL base del QR debe comenzar con http:// o https://');
   }
-  return limpio.replace(/\/+$/, '');
+  let sinBarraFinal = limpio;
+  while (sinBarraFinal.endsWith('/')) sinBarraFinal = sinBarraFinal.slice(0, -1);
+  return sinBarraFinal;
+}
+
+/** Valida con el parser de URL (sin expresiones regulares con retroceso). */
+function esUrlWeb(valor: string): boolean {
+  if (/\s/.test(valor)) return false;
+  try {
+    const url = new URL(valor);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 export class GestionarConfiguracionPago {

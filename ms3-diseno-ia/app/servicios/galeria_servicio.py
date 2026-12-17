@@ -17,6 +17,7 @@ from app.servicios.disenos_servicio import a_salida, registrar_diseno
 log = logging.getLogger(__name__)
 
 MAX_IMAGENES_PEDIDO = 10
+ARCHIVO_NO_ENCONTRADO = "Archivo no encontrado"
 
 
 def _sincronizar_generaciones(db: Session, s: Settings, id_pedido: uuid.UUID) -> None:
@@ -126,7 +127,7 @@ def obtener_archivo_galeria_servicio(
     try:
         contenido = almacen.leer(img.url_archivo)
     except FileNotFoundError as e:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
+        raise HTTPException(status.HTTP_404_NOT_FOUND, ARCHIVO_NO_ENCONTRADO) from e
     return contenido, tipo, extension
 
 
@@ -139,7 +140,7 @@ def quitar_fondo_galeria_servicio(
         png = quitar_fondo(almacen.leer(img.url_archivo))
         info = validar_imagen(png, s.max_bytes_archivo)
     except FileNotFoundError as e:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
+        raise HTTPException(status.HTTP_404_NOT_FOUND, ARCHIVO_NO_ENCONTRADO) from e
     except ErrorImagen as e:
         raise HTTPException(e.status_code, str(e)) from e
 
@@ -175,7 +176,7 @@ def usar_imagen_galeria_servicio(
     try:
         datos = almacen.leer(img.url_archivo)
     except FileNotFoundError as e:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Archivo no encontrado") from e
+        raise HTTPException(status.HTTP_404_NOT_FOUND, ARCHIVO_NO_ENCONTRADO) from e
     diseno = registrar_diseno(
         db,
         s,

@@ -116,7 +116,7 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
               <Link href={`/cliente/pedidos/${pedido.idPedido}/${ultimoPaso}`} className="btn-primario">
                 Regresar a {etiquetaPasoBorrador(ultimoPaso)}
               </Link>
-              <button
+              <button type="button"
                 className="btn-secundario"
                 disabled={ocupado}
                 onClick={() =>
@@ -142,16 +142,16 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
               anticipo de al menos <strong>{usd(pedido.anticipoMinimo)}</strong> para aprobar la producción.
             </p>
             <div className="flex flex-wrap gap-2">
-              <button className="btn-primario" disabled={ocupado} onClick={() => accion('aceptar', '¡Cotización aceptada! Realiza el anticipo para iniciar la producción.')}>
+              <button type="button" className="btn-primario" disabled={ocupado} onClick={() => accion('aceptar', '¡Cotización aceptada! Realiza el anticipo para iniciar la producción.')}>
                 Aceptar cotización
               </button>
               {confirmarRechazo ? (
                 <>
-                  <button className="btn-peligro" disabled={ocupado} onClick={() => accion('rechazar', 'Rechazaste la cotización.')}>Sí, rechazar</button>
-                  <button className="btn-secundario" onClick={() => setConfirmarRechazo(false)}>Cancelar</button>
+                  <button type="button" className="btn-peligro" disabled={ocupado} onClick={() => accion('rechazar', 'Rechazaste la cotización.')}>Sí, rechazar</button>
+                  <button type="button" className="btn-secundario" onClick={() => setConfirmarRechazo(false)}>Cancelar</button>
                 </>
               ) : (
-                <button className="btn-peligro" onClick={() => setConfirmarRechazo(true)}>Rechazar</button>
+                <button type="button" className="btn-peligro" onClick={() => setConfirmarRechazo(true)}>Rechazar</button>
               )}
               <a href={`/bff/cotizacion/pedidos/${pedido.idPedido}/pdf`} className="btn-secundario">Descargar factura</a>
             </div>

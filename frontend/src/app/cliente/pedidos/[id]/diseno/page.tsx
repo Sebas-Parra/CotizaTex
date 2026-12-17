@@ -66,6 +66,22 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
     }
   }
 
+  function quitarFondoDeImagen(idImagen: string) {
+    return ejecutar(
+      `fondo-${idImagen}`,
+      async () => {
+        const actualizada = await api<ImagenGaleria>(`diseno/galeria/${idImagen}/quitar-fondo`, { method: 'POST' });
+        setGaleria((prev) => prev.map((x) => (x.id_imagen === actualizada.id_imagen ? actualizada : x)));
+      },
+      'Fondo eliminado.',
+    );
+  }
+
+  function textoQuitarFondo(img: ImagenGaleria): string {
+    if (img.fondo_removido) return 'Fondo quitado';
+    return ocupado === `fondo-${img.id_imagen}` ? 'Procesando…' : 'Quitar fondo';
+  }
+
   function subirAGaleria(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -191,7 +207,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                 </div>
               )}
             </div>
-            <button className="btn-primario w-full" disabled={!editable || galeriaLlena || ocupado !== null}>
+            <button type="submit" className="btn-primario w-full" disabled={!editable || galeriaLlena || ocupado !== null}>
               {ocupado === 'subir' ? 'Guardando…' : galeriaLlena ? 'Galería llena (máx. 10)' : 'Guardar en galería'}
             </button>
           </form>
@@ -215,7 +231,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                 className="campo"
               />
             </div>
-            <button
+            <button type="submit"
               className="btn-primario w-full"
               disabled={
                 !editable || galeriaLlena || ocupado !== null || prompt.trim().length < 3 || cupo?.restantes === 0
@@ -285,26 +301,9 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
                     type="button"
                     className="btn-secundario w-full text-xs"
                     disabled={ocupado !== null || img.fondo_removido}
-                    onClick={() =>
-                      void ejecutar(
-                        `fondo-${img.id_imagen}`,
-                        async () => {
-                          const actualizada = await api<ImagenGaleria>(`diseno/galeria/${img.id_imagen}/quitar-fondo`, {
-                            method: 'POST',
-                          });
-                          setGaleria((prev) =>
-                            prev.map((x) => (x.id_imagen === actualizada.id_imagen ? actualizada : x)),
-                          );
-                        },
-                        'Fondo eliminado.',
-                      )
-                    }
+                    onClick={() => void quitarFondoDeImagen(img.id_imagen)}
                   >
-                    {img.fondo_removido
-                      ? 'Fondo quitado'
-                      : ocupado === `fondo-${img.id_imagen}`
-                        ? 'Procesando…'
-                        : 'Quitar fondo'}
+                    {textoQuitarFondo(img)}
                   </button>
                 )}
               </article>

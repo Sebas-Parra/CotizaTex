@@ -561,7 +561,7 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
                 </label>
               </div>
 
-              <button
+              <button type="button"
                 className="btn-primario w-full"
                 onClick={() => void guardar(false)}
                 disabled={!editable || ocupado !== null}

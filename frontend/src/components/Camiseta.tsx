@@ -45,7 +45,7 @@ export function Camiseta({
   onEscalar,
   className,
 }: Props) {
-  const uid = useId().replace(/:/g, '');
+  const uid = useId().replaceAll(':', '');
   const svg = useRef<SVGSVGElement>(null);
   const modo = useRef<'mover' | 'escalar' | null>(null);
   const [activo, setActivo] = useState(false);

@@ -52,7 +52,7 @@ function Activacion() {
             <label className="etiqueta" htmlFor="confirmacion">Confirma la contraseña</label>
             <input id="confirmacion" name="confirmacion" type="password" minLength={8} required autoComplete="new-password" className="campo" />
           </div>
-          <button className="btn-primario w-full" disabled={!token}>Activar cuenta</button>
+          <button type="submit" className="btn-primario w-full" disabled={!token}>Activar cuenta</button>
         </form>
       )}
     </div>

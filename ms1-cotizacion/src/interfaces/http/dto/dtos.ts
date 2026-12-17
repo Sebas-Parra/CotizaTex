@@ -147,7 +147,7 @@ export class ConfiguracionPagoDto {
   @ApiProperty({ example: 'CotizaTex Ecuador' }) @IsString() @IsNotEmpty() @MaxLength(120) titular: string;
   @ApiProperty({ example: '0999999999' }) @IsString() @IsNotEmpty() @MaxLength(50) numeroCuenta: string;
   @ApiProperty({ example: 'Cuenta Deuna / Ahorros' }) @IsString() @IsNotEmpty() @MaxLength(40) tipoCuenta: string;
-  @ApiPropertyOptional({ example: 'http://192.168.1.15:3002' })
+  @ApiPropertyOptional({ example: 'https://cotizatex.ejemplo.ec' })
   @IsOptional()
   @IsString()
   @MaxLength(200)

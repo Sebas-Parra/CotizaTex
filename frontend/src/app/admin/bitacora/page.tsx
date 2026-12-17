@@ -82,16 +82,15 @@ const CLAVES_DETALLE: Record<string, string> = {
 
 const CLAVES_MONTO = new Set(['monto', 'total', 'anticipoMinimo', 'precioBase', 'recargoPrecio']);
 
+const ETIQUETAS_VALOR: Record<string, Record<string, string>> = {
+  tipo: { ANTICIPO: 'Anticipo', SALDO: 'Saldo' },
+  medio: { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia' },
+};
+
 function formatearValor(clave: string, valor: unknown): string {
   if (clave === 'estado' && typeof valor === 'boolean') return valor ? 'Activo' : 'Inactivo';
-  if (clave === 'tipo') {
-    if (valor === 'ANTICIPO') return 'Anticipo';
-    if (valor === 'SALDO') return 'Saldo';
-  }
-  if (clave === 'medio') {
-    if (valor === 'EFECTIVO') return 'Efectivo';
-    if (valor === 'TRANSFERENCIA') return 'Transferencia';
-  }
+  const etiqueta = ETIQUETAS_VALOR[clave]?.[String(valor)];
+  if (etiqueta) return etiqueta;
   if (CLAVES_MONTO.has(clave)) {
     const num = Number(valor);
     if (Number.isFinite(num)) return usd(num);
@@ -115,8 +114,10 @@ function resumen(d: Record<string, unknown> | null): string {
   return partes.length > 0 ? partes.join(' · ') : '—';
 }
 
-const rutaAuditoria = (accion: string) =>
-  `cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`;
+const rutaAuditoria = (accion: string) => {
+  const filtro = accion ? `&accion=${encodeURIComponent(accion)}` : '';
+  return `cotizacion/auditoria?limite=100${filtro}`;
+};
 
 export default function Bitacora() {
   const [accion, setAccion] = useState('');

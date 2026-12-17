@@ -19,9 +19,9 @@ interface ReporteResumen {
   totalVendido: number;
 }
 
-const ESTADOS_VENTA: EstadoPedido[] = ['Aprobado', 'En producción', 'Listo', 'Entregado'];
-const ESTADOS_PRODUCCION: EstadoPedido[] = ['Aprobado', 'En producción', 'Listo'];
-const ESTADOS_ENVIADOS: EstadoPedido[] = ['Enviada', 'Aceptada', 'Rechazada', 'Vencida', ...ESTADOS_VENTA];
+const ESTADOS_VENTA = new Set<EstadoPedido>(['Aprobado', 'En producción', 'Listo', 'Entregado']);
+const ESTADOS_PRODUCCION = new Set<EstadoPedido>(['Aprobado', 'En producción', 'Listo']);
+const ESTADOS_ENVIADOS = new Set<EstadoPedido>(['Enviada', 'Aceptada', 'Rechazada', 'Vencida', ...ESTADOS_VENTA]);
 
 const hoyIso = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
 const inicioMesIso = () => `${hoyIso().slice(0, 8)}01`;
@@ -91,15 +91,15 @@ export default function Cotizaciones() {
 
   const inicioMes = inicioMesIso();
   const cotizacionesMes = todos?.filter((p) => p.estado !== 'Borrador' && p.fechaCreacion.slice(0, 10) >= inicioMes).length ?? 0;
-  const universoConversion = todos?.filter((p) => ESTADOS_ENVIADOS.includes(p.estado)).length ?? 0;
-  const convertidas = todos?.filter((p) => ESTADOS_VENTA.includes(p.estado)).length ?? 0;
+  const universoConversion = todos?.filter((p) => ESTADOS_ENVIADOS.has(p.estado)).length ?? 0;
+  const convertidas = todos?.filter((p) => ESTADOS_VENTA.has(p.estado)).length ?? 0;
   const tasaConversion = universoConversion > 0 ? Math.round((convertidas / universoConversion) * 100) : 0;
-  const enProduccion = todos?.filter((p) => ESTADOS_PRODUCCION.includes(p.estado)).length ?? 0;
+  const enProduccion = todos?.filter((p) => ESTADOS_PRODUCCION.has(p.estado)).length ?? 0;
 
   return (
     <>
       <Titulo titulo="Panel del emprendedor" subtitulo="Supervisa cotizaciones aceptadas, registra anticipos y controla envíos.">
-        <button className="btn-secundario" onClick={vencer}>
+        <button type="button" className="btn-secundario" onClick={vencer}>
           Revisar vencimientos
         </button>
       </Titulo>
@@ -216,7 +216,7 @@ export default function Cotizaciones() {
                       <td className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <BotonIcono etiqueta="Ver detalle y diseños" icono="ver" onClick={() => setAbierto(p)} />
-                          <button className="btn-primario px-3 py-1.5 text-xs" disabled={ocupado !== null} onClick={() => enviar(p)}>
+                          <button type="button" className="btn-primario px-3 py-1.5 text-xs" disabled={ocupado !== null} onClick={() => enviar(p)}>
                             {ocupado === p.idPedido ? 'Enviando…' : 'Enviar cotización'}
                           </button>
                         </div>

@@ -203,7 +203,7 @@ export default function PagarPorQr({ params }: { params: { id: string } }) {
               className="campo"
             />
           </label>
-          <button className="btn-primario w-full py-3 text-base" disabled={enviando}>
+          <button type="submit" className="btn-primario w-full py-3 text-base" disabled={enviando}>
             {enviando ? 'Enviando pago…' : 'Pagar ahora'}
           </button>
         </form>
