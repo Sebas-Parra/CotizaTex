@@ -5,20 +5,21 @@
 @layer base {
   body { @apply bg-crema text-cafe antialiased; -webkit-tap-highlight-color: transparent; }
   h1 { @apply text-2xl font-bold tracking-tight sm:text-3xl; }
-  h2 { @apply text-lg font-semibold; }
+  h2 { @apply text-lg font-semibold tracking-tight; }
   :focus-visible { @apply outline-none ring-2 ring-cafe-medio ring-offset-2 ring-offset-crema; }
 }
 
 @layer components {
-  .tarjeta { @apply rounded-2xl border border-piedra/60 bg-white p-4 shadow-sm sm:p-6; }
-  .campo { @apply w-full rounded-xl border border-piedra bg-white px-3 py-2.5 text-base text-cafe placeholder:text-piedra focus:border-cafe-medio focus:outline-none focus:ring-2 focus:ring-arena; }
-  .etiqueta { @apply mb-1 block text-sm font-medium text-cafe/80; }
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primario { @apply btn bg-cafe text-crema hover:bg-cafe/90; }
-  .btn-secundario { @apply btn border border-cafe-medio bg-white text-cafe hover:bg-arena-clara; }
+  .tarjeta { @apply rounded-2xl border border-piedra/50 bg-white/95 p-4 shadow-[0_8px_30px_rgb(39,26,22,0.04)] sm:p-6; }
+  .campo { @apply w-full rounded-xl border border-piedra/80 bg-white px-3.5 py-2.5 text-base text-cafe transition placeholder:text-piedra focus:border-cafe-medio focus:outline-none focus:ring-2 focus:ring-arena/60; }
+  .etiqueta { @apply mb-1.5 block text-sm font-medium text-cafe/85; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primario { @apply btn bg-cafe text-crema shadow-sm hover:bg-cafe/90 hover:shadow; }
+  .btn-secundario { @apply btn border border-piedra bg-white text-cafe hover:border-cafe-medio hover:bg-arena-clara/40; }
   .btn-peligro { @apply btn border border-red-700 bg-white text-red-800 hover:bg-red-50; }
   .tabla { @apply w-full text-left text-sm; }
-  .tabla th { @apply border-b border-piedra px-3 py-2 font-semibold text-cafe/70; }
-  .tabla td { @apply border-b border-piedra/40 px-3 py-2 align-middle; }
+  .tabla th { @apply border-b border-piedra/70 px-3 py-2.5 text-xs font-semibold uppercase tracking-wider text-cafe-medio; }
+  .tabla td { @apply border-b border-piedra/30 px-3 py-3 align-middle; }
+  .tabla tbody tr { @apply transition-colors hover:bg-crema/40; }
   .fondo-cuadricula { background: conic-gradient(#eee 25%, #fff 0 50%, #eee 0 75%, #fff 0) 0 0 / 16px 16px; }
 }
