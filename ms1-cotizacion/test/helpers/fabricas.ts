@@ -44,7 +44,6 @@ export function catalogoSemilla(): Catalogo {
   };
 }
 
-/** Caso obligatorio: 25 camisetas cuello redondo con frente y espalda. */
 export function lineasCasoObligatorio(): LineaSolicitada[] {
   return [
     { idPrenda: 1, color: 'Blanco', talla: 'M', cantidad: 15, zonas: [1, 2] },
@@ -64,7 +63,6 @@ export function pedidoCasoObligatorio(): Pedido {
   return Pedido.crear(CLIENTE_ID, calcularCotizacion(lineasCasoObligatorio(), catalogoSemilla()), FECHA_BASE);
 }
 
-/** Lleva un pedido nuevo hasta «Enviada» en FECHA_BASE. */
 export function pedidoEnviado(): Pedido {
   const p = pedidoCasoObligatorio();
   p.solicitarRevision();

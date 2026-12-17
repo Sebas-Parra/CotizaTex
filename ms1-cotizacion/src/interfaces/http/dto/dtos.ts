@@ -20,10 +20,6 @@ import {
 } from 'class-validator';
 import { ESTADOS_PRODUCCION, MEDIOS_PAGO, TIPOS_PAGO } from '../../../domain/pedido';
 
-/**
- * RN-05: el cliente solo envía prenda, color, talla, cantidad y zonas.
- * El ValidationPipe (whitelist) descarta cualquier precio o total adicional.
- */
 export class LineaPedidoDto {
   @ApiProperty({ example: 1 }) @IsInt() @Min(1) idPrenda: number;
   @ApiProperty({ example: 'Blanco' }) @IsString() @IsNotEmpty() @MaxLength(30) color: string;
@@ -51,7 +47,6 @@ export class PedidoDto {
   detalles: LineaPedidoDto[];
 }
 
-/** Monto positivo con máximo 2 decimales (validator.js, sin expresiones regulares propias). */
 const MONTO = { decimal_digits: '0,2', force_decimal: false } as const;
 const montoATexto = ({ value }: { value: unknown }) => (typeof value === 'number' ? String(value) : value);
 
@@ -132,4 +127,29 @@ export class AuditoriaQueryDto {
   @Min(1)
   @Max(200)
   limite?: number;
+}
+
+export class TransferenciaQrDto {
+  @ApiProperty({ example: '16.45', description: 'Monto de la transferencia en dólares, máximo 2 decimales' })
+  @Transform(montoATexto)
+  @IsDecimal(MONTO, { message: 'El monto debe ser un número positivo con máximo 2 decimales' })
+  monto: string;
+
+  @ApiPropertyOptional({ example: 'DEUNA-8A21C0' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  referencia?: string;
+}
+
+export class ConfiguracionPagoDto {
+  @ApiProperty({ example: 'Deuna · Banco Pichincha' }) @IsString() @IsNotEmpty() @MaxLength(80) banco: string;
+  @ApiProperty({ example: 'CotizaTex Ecuador' }) @IsString() @IsNotEmpty() @MaxLength(120) titular: string;
+  @ApiProperty({ example: '0999999999' }) @IsString() @IsNotEmpty() @MaxLength(50) numeroCuenta: string;
+  @ApiProperty({ example: 'Cuenta Deuna / Ahorros' }) @IsString() @IsNotEmpty() @MaxLength(40) tipoCuenta: string;
+  @ApiPropertyOptional({ example: 'https://cotizatex.ejemplo.ec' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  urlBaseQr?: string;
 }

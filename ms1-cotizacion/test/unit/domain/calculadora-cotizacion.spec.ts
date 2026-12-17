@@ -38,8 +38,8 @@ describe('Calculadora de cotización (RF-01)', () => {
     it('suma las líneas de varias prendas', () => {
       const r = calcularCotizacion(
         [
-          { idPrenda: 2, color: 'Negro', talla: 'S', cantidad: 3, zonas: [1] }, // 7,80 × 3 = 23,40
-          { idPrenda: 3, color: 'Azul', talla: 'XL', cantidad: 2, zonas: [1, 3] }, // 10,20 × 2 = 20,40
+          { idPrenda: 2, color: 'Negro', talla: 'S', cantidad: 3, zonas: [1] },
+          { idPrenda: 3, color: 'Azul', talla: 'XL', cantidad: 2, zonas: [1, 3] },
         ],
         catalogoSemilla(),
       );
@@ -89,12 +89,9 @@ describe('Calculadora de cotización (RF-01)', () => {
     });
 
     it('redondea HALF_UP sin errores de coma flotante', () => {
-      // 0,1 + 0,2 en float daría 0,30000000000000004
       const t = calcularTotales(dinero('0.1').plus('0.2'), dinero('0'));
       expect(t.subtotal.toFixed(2)).toBe('0.30');
-      // 33,33 × 0,15 = 4,9995 → 5,00
       expect(calcularTotales(dinero('33.33'), dinero('0')).iva.toFixed(2)).toBe('5.00');
-      // anticipo de 0,05 → 0,025 → 0,03
       expect(calcularTotales(dinero('0.05'), dinero('0')).total.toFixed(2)).toBe('0.06');
     });
 

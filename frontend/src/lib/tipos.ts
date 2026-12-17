@@ -20,9 +20,9 @@ export type EstadoPedido =
   | 'Listo'
   | 'Entregado';
 
-export interface Prenda { idPrenda: number; nombrePrenda: string; precioBase: number; estado: boolean }
-export interface Zona { idZona: number; nombreZona: string; recargoPrecio: number; estado: boolean }
-export interface Escala { idEscala: number; cantidadMinima: number; cantidadMaxima: number; porcentaje: number; estado: boolean }
+export interface Prenda { idPrenda: number; nombrePrenda: string; precioBase: number; estado: boolean; enUso?: boolean }
+export interface Zona { idZona: number; nombreZona: string; recargoPrecio: number; estado: boolean; enUso?: boolean }
+export interface Escala { idEscala: number; cantidadMinima: number; cantidadMaxima: number; porcentaje: number; estado: boolean; enUso?: boolean }
 export interface Catalogo { prendas: Prenda[]; zonas: Zona[]; escalas: Escala[] }
 
 export interface LineaPedido { idPrenda: number; color: string; talla: string; cantidad: number; zonas: number[] }
@@ -50,7 +50,25 @@ export interface Detalle {
   zonas: Array<{ idZona: number; nombreZona: string }>;
 }
 
-export interface Pago { idPago: string; tipo: 'ANTICIPO' | 'SALDO'; monto: number; medio: 'TRANSFERENCIA' | 'EFECTIVO'; fecha: string }
+export type EstadoPago = 'PENDIENTE' | 'VERIFICADO' | 'RECHAZADO';
+
+export interface Pago {
+  idPago: string;
+  tipo: 'ANTICIPO' | 'SALDO';
+  monto: number;
+  medio: 'TRANSFERENCIA' | 'EFECTIVO';
+  estado?: EstadoPago;
+  referencia?: string | null;
+  fecha: string;
+}
+
+export interface ConfiguracionPago {
+  banco: string;
+  titular: string;
+  numeroCuenta: string;
+  tipoCuenta: string;
+  urlBaseQr: string | null;
+}
 
 export interface Pedido {
   idPedido: string;
@@ -67,8 +85,11 @@ export interface Pedido {
   total: number;
   anticipoMinimo: number;
   anticipoPagado: number;
+  anticipoPendienteVerificacion?: number;
   saldoPagado: number;
   saldoPendiente: number;
+  saldoPendienteVerificacion?: number;
+  montoEnVerificacion?: number;
   detalles: Detalle[];
   pagos: Pago[];
 }
@@ -87,6 +108,7 @@ export interface Diseno {
   coordenada_y: number | null;
   ancho_impresion_cm: number;
   ancho_max_cm: number;
+  rotacion_grados?: number;
   fondo_removido: boolean;
   calidad: 'RECHAZADA' | 'ADVERTENCIA' | 'OPTIMA';
   advertencia: string | null;
@@ -101,6 +123,18 @@ export interface Generacion {
 }
 
 export interface Cupo { limite: number; usados: number; restantes: number; generaciones: Generacion[] }
+
+export interface ImagenGaleria {
+  id_imagen: string;
+  id_pedido: string;
+  origen: 'SUBIDO' | 'IA';
+  etiqueta: string;
+  url: string;
+  ancho_px: number;
+  alto_px: number;
+  fondo_removido: boolean;
+  fecha_carga: string;
+}
 
 export interface UsuarioCuenta {
   idUsuario: string;

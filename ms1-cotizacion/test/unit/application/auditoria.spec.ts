@@ -4,7 +4,6 @@ import { lastValueFrom, of, throwError } from 'rxjs';
 import { Bitacora } from '../../../src/application/ports';
 import { Auditar, AuditoriaInterceptor, resumir } from '../../../src/interfaces/http/auditoria.interceptor';
 
-/** Política de seguridad n.º 9: bitácora de acciones sensibles. */
 describe('AuditoriaInterceptor', () => {
   class Controlador {
     @Auditar('PAGO_REGISTRADO', 'pedido')
@@ -12,7 +11,11 @@ describe('AuditoriaInterceptor', () => {
     sinAuditar(): void {}
   }
 
-  const bitacora: jest.Mocked<Bitacora> = { registrar: jest.fn().mockResolvedValue(undefined), listar: jest.fn() };
+  const bitacora: jest.Mocked<Bitacora> = {
+    registrar: jest.fn().mockResolvedValue(undefined),
+    registrarLote: jest.fn().mockResolvedValue(undefined),
+    listar: jest.fn(),
+  };
   const interceptor = new AuditoriaInterceptor(new Reflector(), bitacora);
   const req = {
     usuario: { id: 'u-1', email: 'a@b.c', roles: ['ADMIN'] },

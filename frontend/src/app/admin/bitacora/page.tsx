@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
-import { api, mensajeError } from '@/lib/api';
+import { api, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 
 interface Evento {
   idAuditoria: number;
@@ -22,35 +24,135 @@ const ACCIONES: Record<string, string> = {
   COTIZACION_RECHAZADA: 'Cotización rechazada',
   COTIZACION_VENCIDA: 'Cotización vencida',
   PAGO_REGISTRADO: 'Pago registrado',
+  TRANSFERENCIA_ENVIADA: 'Transferencia QR enviada',
+  PAGO_VERIFICADO: 'Transferencia verificada',
+  PAGO_RECHAZADO: 'Transferencia rechazada',
   ESTADO_PEDIDO: 'Cambio de estado',
   VENCIMIENTO_MANUAL: 'Vencimiento manual',
   PRENDA_CREADA: 'Prenda creada',
   PRENDA_EDITADA: 'Prenda editada',
+  PRENDA_ELIMINADA: 'Prenda eliminada',
   ZONA_CREADA: 'Zona creada',
   ZONA_EDITADA: 'Zona editada',
+  ZONA_ELIMINADA: 'Zona eliminada',
   ESCALA_CREADA: 'Escala creada',
   ESCALA_EDITADA: 'Escala editada',
+  ESCALA_ELIMINADA: 'Escala eliminada',
+  CUENTA_PAGO_EDITADA: 'Cuenta de cobro editada',
 };
 
-const fechaHora = (f: string) =>
-  new Date(f).toLocaleString('es-EC', { timeZone: 'America/Guayaquil', dateStyle: 'short', timeStyle: 'medium' });
+const ROLES_ETIQUETA: Record<string, string> = {
+  ADMIN: 'Administrador',
+  CLIENTE: 'Cliente',
+  PRODUCCION: 'Producción',
+  SISTEMA: 'Sistema',
+  QR_PUBLICO: 'Cliente (QR)',
+};
 
-const resumen = (d: Record<string, unknown> | null) =>
-  d ? Object.entries(d).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ') : '—';
+const ELEMENTOS_ETIQUETA: Record<string, string> = {
+  pedido: 'Pedido',
+  prenda: 'Prenda',
+  zona: 'Zona',
+  escala: 'Escala',
+  configuracion: 'Cuenta de pago',
+};
 
-/** Política de seguridad n.º 9: bitácora de acciones sensibles. */
+const CLAVES_DETALLE: Record<string, string> = {
+  estado: 'Estado',
+  tipo: 'Tipo',
+  monto: 'Monto',
+  total: 'Total',
+  anticipoMinimo: 'Anticipo mínimo',
+  medio: 'Medio',
+  referencia: 'Referencia',
+  nombrePrenda: 'Prenda',
+  precioBase: 'Precio base',
+  nombreZona: 'Zona',
+  recargoPrecio: 'Recargo',
+  rango: 'Rango',
+  cantidadMinima: 'Mínimo',
+  cantidadMaxima: 'Máximo',
+  porcentaje: 'Descuento',
+  revisados: 'Revisadas',
+  vencidos: 'Vencidas',
+  banco: 'Banco',
+  titular: 'Titular',
+  numeroCuenta: 'Cuenta',
+};
+
+const CLAVES_MONTO = new Set(['monto', 'total', 'anticipoMinimo', 'precioBase', 'recargoPrecio']);
+
+const ETIQUETAS_VALOR: Record<string, Record<string, string>> = {
+  tipo: { ANTICIPO: 'Anticipo', SALDO: 'Saldo' },
+  medio: { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia' },
+};
+
+function formatearValor(clave: string, valor: unknown): string {
+  if (clave === 'estado' && typeof valor === 'boolean') return valor ? 'Activo' : 'Inactivo';
+  const etiqueta = ETIQUETAS_VALOR[clave]?.[String(valor)];
+  if (etiqueta) return etiqueta;
+  if (CLAVES_MONTO.has(clave)) {
+    const num = Number(valor);
+    if (Number.isFinite(num)) return usd(num);
+  }
+  if (clave === 'porcentaje') return `${valor} %`;
+  return String(valor);
+}
+
+function formatearRol(rol: string): string {
+  return rol
+    .split(',')
+    .map((r) => ROLES_ETIQUETA[r.trim()] ?? r.trim())
+    .join(', ');
+}
+
+function resumen(d: Record<string, unknown> | null): string {
+  if (!d) return '—';
+  const partes = Object.entries(d)
+    .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
+    .map(([k, v]) => `${CLAVES_DETALLE[k] ?? k}: ${formatearValor(k, v)}`);
+  return partes.length > 0 ? partes.join(' · ') : '—';
+}
+
+const rutaAuditoria = (accion: string) => {
+  const filtro = accion ? `&accion=${encodeURIComponent(accion)}` : '';
+  return `cotizacion/auditoria?limite=100${filtro}`;
+};
+
 export default function Bitacora() {
-  const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [accion, setAccion] = useState('');
+  const [eventos, setEventos] = useState<Evento[] | null>(() => leerCache<Evento[]>(rutaAuditoria('')));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setEventos(null);
+    const ctrl = new AbortController();
+    const ruta = rutaAuditoria(accion);
+    const enCache = leerCache<Evento[]>(ruta);
+    if (enCache) setEventos(enCache);
+    else setEventos(null);
     setError(null);
-    api<Evento[]>(`cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`)
-      .then(setEventos)
-      .catch((e) => setError(mensajeError(e)));
+    api<Evento[]>(ruta, { signal: ctrl.signal })
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setEventos(datos);
+      })
+      .catch((e) => {
+        if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
+      });
+    return () => ctrl.abort();
   }, [accion]);
+
+  const recargarSilencioso = useCallback(() => {
+    const ruta = rutaAuditoria(accion);
+    void api<Evento[]>(ruta)
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setEventos(datos);
+      })
+      .catch(() => undefined);
+  }, [accion]);
+
+  useAutoRefresco(recargarSilencioso, 5000, true);
 
   return (
     <>
@@ -70,38 +172,44 @@ export default function Bitacora() {
       </Titulo>
       {error && <Alerta>{error}</Alerta>}
       {!eventos && !error && <Cargando />}
-      {eventos?.length === 0 && <Vacio>Todavía no hay acciones registradas.</Vacio>}
+      {eventos?.length === 0 && (
+        <Vacio>
+          <p>{accion ? 'No hay acciones para el filtro seleccionado.' : 'Todavía no hay acciones registradas.'}</p>
+          {accion && (
+            <button type="button" className="btn-secundario mt-3" onClick={() => setAccion('')}>
+              Limpiar filtros
+            </button>
+          )}
+        </Vacio>
+      )}
       {eventos && eventos.length > 0 && (
-        <div className="tarjeta overflow-x-auto p-0">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="border-b border-arena/60 text-cafe-medio">
+        <div className="tarjeta overflow-x-auto p-0 sm:p-0">
+          <table className="tabla min-w-[640px]">
+            <thead>
               <tr>
-                <th className="px-4 py-3 font-medium">Fecha y hora</th>
-                <th className="px-4 py-3 font-medium">Acción</th>
-                <th className="px-4 py-3 font-medium">Responsable</th>
-                <th className="px-4 py-3 font-medium">Recurso</th>
-                <th className="px-4 py-3 font-medium">Datos</th>
+                <th>Fecha y hora</th>
+                <th>Acción</th>
+                <th>Responsable</th>
+                <th>Elemento</th>
+                <th>Detalle</th>
               </tr>
             </thead>
             <tbody>
               {eventos.map((e) => (
-                <tr key={e.idAuditoria} className="border-b border-arena/30 align-top last:border-0">
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{fechaHora(e.fecha)}</td>
-                  <td className="px-4 py-3 font-medium">{ACCIONES[e.accion] ?? e.accion}</td>
-                  <td className="px-4 py-3">
-                    {e.rol}
-                    {e.idUsuario && <span className="block text-xs text-cafe-medio">{e.idUsuario.slice(0, 8)}</span>}
-                  </td>
-                  <td className="px-4 py-3">
+                <tr key={e.idAuditoria}>
+                  <td className="whitespace-nowrap tabular-nums">{fecha(e.fecha, true)}</td>
+                  <td className="font-medium">{ACCIONES[e.accion] ?? e.accion}</td>
+                  <td>{formatearRol(e.rol)}</td>
+                  <td>
                     {e.recurso === 'pedido' && e.idRecurso ? (
                       <Link className="underline" href={`/admin/pedidos/${e.idRecurso}`}>
-                        Pedido {e.idRecurso.slice(0, 8)}
+                        Pedido #{e.idRecurso.slice(0, 8).toUpperCase()}
                       </Link>
                     ) : (
-                      `${e.recurso} ${e.idRecurso ?? ''}`
+                      ELEMENTOS_ETIQUETA[e.recurso] ?? e.recurso
                     )}
                   </td>
-                  <td className="max-w-xs break-words px-4 py-3 text-cafe-medio">{resumen(e.detalle)}</td>
+                  <td className="max-w-xs break-words text-cafe-medio">{resumen(e.detalle)}</td>
                 </tr>
               ))}
             </tbody>

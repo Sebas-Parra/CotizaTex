@@ -13,8 +13,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -38,6 +39,12 @@ class AuthFlujoTest {
     @Autowired UsuarioRepository usuarios;
     @Autowired TokenVerificacionRepository tokens;
     @MockBean JavaMailSender mailSender;
+
+    @org.junit.jupiter.api.BeforeEach
+    void prepararCorreo() {
+        org.mockito.Mockito.when(mailSender.createMimeMessage())
+                .thenAnswer(inv -> new MimeMessage((Session) null));
+    }
 
     private static final String CLAVE = "Cotizatex2026!";
 
@@ -69,14 +76,13 @@ class AuthFlujoTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.correoVerificado").value(false))
                 .andExpect(jsonPath("$.roles[0]").value("CLIENTE"));
-        verify(mailSender, atLeastOnce()).send(any(SimpleMailMessage.class));
+        verify(mailSender, atLeastOnce()).send(any(MimeMessage.class));
 
         JsonNode bloqueado = login("ana@correo.com", "Segura123", 403);
         assertThat(bloqueado.get("mensaje").asText()).contains("verificar");
 
         String token = tokenDe("ana@correo.com", TipoToken.VERIFICACION);
         mvc.perform(get("/verificar").param("token", token)).andExpect(status().isOk());
-        // El token es de un solo uso
         mvc.perform(get("/verificar").param("token", token)).andExpect(status().isGone());
 
         JsonNode ok = login("ana@correo.com", "Segura123", 200);

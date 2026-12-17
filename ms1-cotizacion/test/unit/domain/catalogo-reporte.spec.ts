@@ -7,6 +7,8 @@ import {
 } from '../../../src/domain/catalogo';
 import { dinero, sumar, tieneMaxDosDecimales } from '../../../src/domain/dinero';
 import { ValidacionError } from '../../../src/domain/errores';
+import { EstadoPedido } from '../../../src/domain/estado-pedido';
+import { Pedido } from '../../../src/domain/pedido';
 import { construirReporteVentas } from '../../../src/domain/reporte-ventas';
 import { FECHA_BASE, pedidoAprobado, pedidoEnviado, diasDespues } from '../../helpers/fabricas';
 
@@ -77,5 +79,15 @@ describe('Reporte de ventas (RF-07)', () => {
     const r = construirReporteVentas([], FECHA_BASE, FECHA_BASE);
     expect(r.cantidadPedidos).toBe(0);
     expect(r.totalVendido.toFixed(2)).toBe('0.00');
+  });
+
+  it('agrupa por día según America/Guayaquil aunque en UTC sea el día siguiente', () => {
+    const nocturno = Pedido.reconstruir({
+      ...pedidoAprobado().toProps(),
+      estado: EstadoPedido.APROBADO,
+      fechaCreacion: new Date('2026-12-01T23:15:00.000-05:00'),
+    });
+    const r = construirReporteVentas([nocturno], FECHA_BASE, FECHA_BASE);
+    expect(r.porDia).toEqual([expect.objectContaining({ periodo: '2026-12-01', pedidos: 1 })]);
   });
 });

@@ -3,7 +3,6 @@ import { Contexto, crearApp, IDS } from './app-de-prueba';
 
 const API = '/api/cotizacion';
 
-/** 25 camisetas cuello redondo con frente y espalda, con precios "alterados" por el cliente. */
 const PEDIDO_OBLIGATORIO = {
   detalles: [
     { idPrenda: 1, color: 'Blanco', talla: 'M', cantidad: 15, zonas: [1, 2], precioUnitario: 0.01, total: 1 },
@@ -89,12 +88,10 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
   });
 
   it('FLUJO COMPLETO: crear → enviar → aceptar → anticipo → producción → listo → saldo → entregado', async () => {
-    // Crear (Borrador) con precios recalculados en el servidor
     const creado = await http.post(`${API}/pedidos`).set(auth(tCliente)).send(PEDIDO_OBLIGATORIO).expect(201);
     const id = creado.body.idPedido;
     expect(creado.body).toMatchObject({ estado: 'Borrador', total: 218.5, idCliente: IDS.cliente });
 
-    // Persistencia real: verificar en la BD
     const fila = await ctx.prisma.pedido.findUniqueOrThrow({
       where: { idPedido: id },
       include: { detalles: { include: { zonas: true } } },
@@ -105,7 +102,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
 
     await http.post(`${API}/pedidos/${id}/solicitar-revision`).set(auth(tCliente)).expect(200);
 
-    // Enviar: fija fechas, genera PDF y notifica (RF-06)
     const enviado = await http.post(`${API}/pedidos/${id}/enviar`).set(auth(tAdmin)).expect(200);
     expect(enviado.body.estado).toBe('Enviada');
     const dias =
@@ -115,7 +111,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
     const pdf = ctx.notificador.cotizacionEnviada.mock.calls[0][1];
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
 
-    // El cliente consulta sus pedidos (RF-11) y descarga el PDF
     const mios = await http.get(`${API}/pedidos/mios`).set(auth(tCliente)).expect(200);
     expect(mios.body.map((p: { idPedido: string }) => p.idPedido)).toContain(id);
     const descarga = await http.get(`${API}/pedidos/${id}/pdf`).set(auth(tCliente)).expect(200);
@@ -123,7 +118,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
 
     await http.post(`${API}/pedidos/${id}/aceptar`).set(auth(tCliente)).expect(200);
 
-    // Anticipo menor al 50 % → sigue Aceptada
     const parcial = await http
       .post(`${API}/pedidos/${id}/pagos`)
       .set(auth(tAdmin))
@@ -131,7 +125,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
       .expect(201);
     expect(parcial.body.estado).toBe('Aceptada');
 
-    // Completa el 50 % → Aprobado (RN-08)
     const aprobado = await http
       .post(`${API}/pedidos/${id}/pagos`)
       .set(auth(tAdmin))
@@ -148,7 +141,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
     expect(listo.body.estado).toBe('Listo');
     expect(ctx.notificador.pedidoListo).toHaveBeenCalledTimes(1);
 
-    // RN-09: no se entrega con saldo pendiente
     await http.patch(`${API}/pedidos/${id}/estado`).set(auth(tProd)).send({ estado: 'Entregado' }).expect(422);
 
     const saldo = await http
@@ -165,7 +157,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
       .expect(200);
     expect(entregado.body.estado).toBe('Entregado');
 
-    // anticipo_pagado y saldo_pagado coinciden con la tabla pago
     const pagos = await ctx.prisma.pago.findMany({ where: { idPedido: id } });
     expect(pagos).toHaveLength(3);
     const final = await ctx.prisma.pedido.findUniqueOrThrow({ where: { idPedido: id } });
@@ -196,7 +187,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
     expect(ctx.notificador.cotizacionVencida).toHaveBeenCalled();
     expect((await http.get(`${API}/pedidos/${id}`).set(auth(tCliente))).body.estado).toBe('Vencida');
 
-    // Una cotización vencida ya no se acepta (transición inválida → 409)
     await http.post(`${API}/pedidos/${id}/aceptar`).set(auth(tCliente)).expect(409);
   });
 
@@ -227,8 +217,8 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
   it('transiciones inválidas → 409', async () => {
     const creado = await http.post(`${API}/pedidos`).set(auth(tCliente)).send(PEDIDO_OBLIGATORIO).expect(201);
     const id = creado.body.idPedido;
-    await http.post(`${API}/pedidos/${id}/enviar`).set(auth(tAdmin)).expect(409); // Borrador → Enviada
-    await http.post(`${API}/pedidos/${id}/aceptar`).set(auth(tCliente)).expect(409); // Borrador → Aceptada
+    await http.post(`${API}/pedidos/${id}/enviar`).set(auth(tAdmin)).expect(409);
+    await http.post(`${API}/pedidos/${id}/aceptar`).set(auth(tCliente)).expect(409);
     await http.patch(`${API}/pedidos/${id}/estado`).set(auth(tProd)).send({ estado: 'Listo' }).expect(409);
   });
 
@@ -317,7 +307,6 @@ describe('MS1 · integración HTTP + PostgreSQL', () => {
       .set(auth(tAdmin))
       .send({ tipo: 'ANTICIPO', medio: 'EFECTIVO', monto: '109.25' })
       .expect(201);
-    // Una acción rechazada (409) no se registra
     await http.post(`${API}/pedidos/${id}/rechazar`).set(auth(tCliente)).expect(409);
 
     const r = await http.get(`${API}/auditoria?idRecurso=${id}`).set(auth(tAdmin)).expect(200);

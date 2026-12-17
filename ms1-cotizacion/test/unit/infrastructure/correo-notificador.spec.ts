@@ -6,7 +6,6 @@ import { DirectorioUsuariosClient } from '../../../src/infrastructure/http/direc
 import { dinero } from '../../../src/domain/dinero';
 import { Pedido } from '../../../src/domain/pedido';
 
-/** Servicio de notificaciones (diagrama de componentes): reintenta 3 veces y registra los fallos. */
 describe('CorreoNotificador', () => {
   const pedido = {
     idPedido: 'aaaaaaaa-0000-4000-8000-000000000000',
@@ -29,7 +28,11 @@ describe('CorreoNotificador', () => {
 
   beforeEach(() => {
     directorio = { contacto: jest.fn().mockResolvedValue(contacto) };
-    bitacora = { registrar: jest.fn().mockResolvedValue(undefined), listar: jest.fn() };
+    bitacora = {
+      registrar: jest.fn().mockResolvedValue(undefined),
+      registrarLote: jest.fn().mockResolvedValue(undefined),
+      listar: jest.fn(),
+    };
     sendMail = jest.fn().mockResolvedValue({});
     notificador = new CorreoNotificador(directorio as unknown as DirectorioUsuariosClient, bitacora, {
       sendMail,

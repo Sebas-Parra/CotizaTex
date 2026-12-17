@@ -9,10 +9,16 @@ const CAFE = '#9D795F';
 const ARENA = '#EEE6E3';
 
 const fecha = (d: Date | null) =>
-  d ? d.toLocaleDateString('es-EC', { timeZone: config.zonaHoraria, dateStyle: 'medium' }) : '-';
+  d
+    ? d.toLocaleDateString('es-EC', {
+        timeZone: config.zonaHoraria,
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : '-';
 const usd = (v: { toFixed(n: number): string }) => `$${v.toFixed(2)}`;
 
-/** RF-06: PDF de la cotización con el detalle, totales, anticipo y vigencia. */
 @Injectable()
 export class PdfKitGenerador implements GeneradorPdf {
   cotizacion(pedido: Pedido): Promise<Buffer> {
@@ -38,7 +44,6 @@ export class PdfKitGenerador implements GeneradorPdf {
       doc.text(`Válida hasta: ${fecha(pedido.fechaVencimiento)}`, 48, y0 + 14);
       doc.text(`Estado: ${pedido.estado}`, 48, y0 + 28);
 
-      // Tabla
       const cols = [48, 210, 280, 320, 400, 470];
       let y = y0 + 60;
       doc.rect(48, y - 4, doc.page.width - 96, 20).fill(CAFE);
@@ -66,7 +71,6 @@ export class PdfKitGenerador implements GeneradorPdf {
         y += 28;
       });
 
-      // Totales
       y += 10;
       const filas: Array<[string, string, boolean?]> = [
         ['Subtotal', usd(pedido.subtotal)],

@@ -1,6 +1,8 @@
 package ec.edu.espe.cotizatex.auth.web;
 
 import ec.edu.espe.cotizatex.auth.service.ApiException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +19,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class ManejadorErrores {
+    private static final Logger log = LoggerFactory.getLogger(ManejadorErrores.class);
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, Object>> api(ApiException e) {
@@ -44,6 +47,12 @@ public class ManejadorErrores {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> conflicto(DataIntegrityViolationException e) {
         return cuerpo(HttpStatus.CONFLICT, "El registro ya existe", null);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> inesperado(Exception e) {
+        log.error("Error no controlado en ms2-auth", e);
+        return cuerpo(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor", null);
     }
 
     private ResponseEntity<Map<String, Object>> cuerpo(HttpStatus status, String mensaje, Object detalles) {

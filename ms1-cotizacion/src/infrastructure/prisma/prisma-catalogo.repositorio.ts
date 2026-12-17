@@ -9,7 +9,6 @@ const prenda = (p: PrendaDb): Prenda => ({ ...p, precioBase: dinero(p.precioBase
 const zona = (z: ZonaDb): ZonaImpresion => ({ ...z, recargoPrecio: dinero(z.recargoPrecio.toString()) });
 const escala = (e: EscalaDb): EscalaDescuento => ({ ...e, porcentaje: dinero(e.porcentaje.toString()) });
 
-/** Convierte los Decimal del dominio en string para Prisma, manteniendo el resto. */
 function aDb<T extends object>(datos: T): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(datos)
@@ -26,22 +25,24 @@ export class PrismaCatalogoRepositorio implements CatalogoRepositorio {
     const r = await this.prisma.prenda.findMany({
       where: soloActivas ? { estado: true } : {},
       orderBy: { idPrenda: 'asc' },
+      include: { _count: { select: { detalles: true } } },
     });
-    return r.map(prenda);
+    return r.map(({ _count, ...rest }) => ({ ...prenda(rest), enUso: _count.detalles > 0 }));
   }
   async listarZonas(soloActivas: boolean): Promise<ZonaImpresion[]> {
     const r = await this.prisma.zonaImpresion.findMany({
       where: soloActivas ? { estado: true } : {},
       orderBy: { idZona: 'asc' },
+      include: { _count: { select: { detalles: true } } },
     });
-    return r.map(zona);
+    return r.map(({ _count, ...rest }) => ({ ...zona(rest), enUso: _count.detalles > 0 }));
   }
   async listarEscalas(soloActivas: boolean): Promise<EscalaDescuento[]> {
     const r = await this.prisma.escalaDescuento.findMany({
       where: soloActivas ? { estado: true } : {},
       orderBy: { cantidadMinima: 'asc' },
     });
-    return r.map(escala);
+    return r.map((e) => ({ ...escala(e), enUso: false }));
   }
   async obtenerPrenda(id: number) {
     const r = await this.prisma.prenda.findUnique({ where: { idPrenda: id } });
@@ -56,22 +57,52 @@ export class PrismaCatalogoRepositorio implements CatalogoRepositorio {
     return r ? escala(r) : null;
   }
   async crearPrenda(d: DatosPrenda) {
-    return prenda(await this.prisma.prenda.create({ data: aDb(d) as never }));
+    return { ...prenda(await this.prisma.prenda.create({ data: aDb(d) as never })), enUso: false };
   }
   async actualizarPrenda(id: number, d: Partial<DatosPrenda>) {
-    return prenda(await this.prisma.prenda.update({ where: { idPrenda: id }, data: aDb(d) }));
+    const r = await this.prisma.prenda.update({
+      where: { idPrenda: id },
+      data: aDb(d),
+      include: { _count: { select: { detalles: true } } },
+    });
+    const { _count, ...rest } = r;
+    return { ...prenda(rest), enUso: _count.detalles > 0 };
   }
   async crearZona(d: DatosZona) {
-    return zona(await this.prisma.zonaImpresion.create({ data: aDb(d) as never }));
+    return { ...zona(await this.prisma.zonaImpresion.create({ data: aDb(d) as never })), enUso: false };
   }
   async actualizarZona(id: number, d: Partial<DatosZona>) {
-    return zona(await this.prisma.zonaImpresion.update({ where: { idZona: id }, data: aDb(d) }));
+    const r = await this.prisma.zonaImpresion.update({
+      where: { idZona: id },
+      data: aDb(d),
+      include: { _count: { select: { detalles: true } } },
+    });
+    const { _count, ...rest } = r;
+    return { ...zona(rest), enUso: _count.detalles > 0 };
   }
   async crearEscala(d: DatosEscala) {
-    return escala(await this.prisma.escalaDescuento.create({ data: aDb(d) as never }));
+    return { ...escala(await this.prisma.escalaDescuento.create({ data: aDb(d) as never })), enUso: false };
   }
   async actualizarEscala(id: number, d: Partial<DatosEscala>) {
-    return escala(await this.prisma.escalaDescuento.update({ where: { idEscala: id }, data: aDb(d) }));
+    return {
+      ...escala(await this.prisma.escalaDescuento.update({ where: { idEscala: id }, data: aDb(d) })),
+      enUso: false,
+    };
+  }
+  async prendaEnUso(id: number): Promise<boolean> {
+    return (await this.prisma.detallePedido.count({ where: { idPrenda: id } })) > 0;
+  }
+  async zonaEnUso(id: number): Promise<boolean> {
+    return (await this.prisma.detalleZona.count({ where: { idZona: id } })) > 0;
+  }
+  async eliminarPrenda(id: number): Promise<void> {
+    await this.prisma.prenda.delete({ where: { idPrenda: id } });
+  }
+  async eliminarZona(id: number): Promise<void> {
+    await this.prisma.zonaImpresion.delete({ where: { idZona: id } });
+  }
+  async eliminarEscala(id: number): Promise<void> {
+    await this.prisma.escalaDescuento.delete({ where: { idEscala: id } });
   }
   async existeNombrePrenda(nombre: string, excluirId?: number) {
     const n = await this.prisma.prenda.count({

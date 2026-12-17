@@ -9,11 +9,15 @@ import {
   ZonaImpresion,
 } from '../../domain/catalogo';
 import { ConflictoEstadoError, NoEncontradoError, ReglaNegocioError } from '../../domain/errores';
-import { CatalogoRepositorio, DatosEscala, DatosPrenda, DatosZona } from '../ports';
+import { CatalogoRepositorio, DatosEscala, DatosPrenda, DatosZona, ROLES } from '../ports';
 
-/** RF-02: el administrador gestiona prendas, zonas y escalas (crear, editar, desactivar). */
 export class GestionarCatalogo {
   constructor(private readonly repo: CatalogoRepositorio) {}
+
+  catalogoParaUsuario(roles: string[], todos?: string) {
+    const incluirInactivos = todos === 'true' && roles.includes(ROLES.ADMIN);
+    return this.catalogo(!incluirInactivos);
+  }
 
   async catalogo(soloActivos: boolean) {
     const [prendas, zonas, escalas] = await Promise.all([
@@ -24,7 +28,6 @@ export class GestionarCatalogo {
     return { prendas, zonas, escalas };
   }
 
-  // ---- prendas ----
   async crearPrenda(datos: DatosPrenda): Promise<Prenda> {
     const nombrePrenda = validarNombre(datos.nombrePrenda, 'El nombre de la prenda');
     validarPrecioBase(datos.precioBase);
@@ -47,7 +50,6 @@ export class GestionarCatalogo {
     return this.repo.actualizarPrenda(id, cambios);
   }
 
-  // ---- zonas ----
   async crearZona(datos: DatosZona): Promise<ZonaImpresion> {
     const nombreZona = validarNombre(datos.nombreZona, 'El nombre de la zona');
     validarRecargo(datos.recargoPrecio);
@@ -70,7 +72,6 @@ export class GestionarCatalogo {
     return this.repo.actualizarZona(id, cambios);
   }
 
-  // ---- escalas ----
   async crearEscala(datos: DatosEscala): Promise<EscalaDescuento> {
     validarEscala(datos);
     if (datos.estado) await this.verificarSolapamiento(datos);
@@ -83,6 +84,30 @@ export class GestionarCatalogo {
     validarEscala(resultante);
     if (resultante.estado) await this.verificarSolapamiento(resultante, id);
     return this.repo.actualizarEscala(id, datos);
+  }
+
+  async eliminarPrenda(id: number): Promise<void> {
+    const p = await this.prenda(id);
+    if (p.estado) throw new ReglaNegocioError('Desactiva la prenda antes de eliminarla');
+    if (await this.repo.prendaEnUso(id)) {
+      throw new ConflictoEstadoError('No se puede eliminar una prenda usada en pedidos');
+    }
+    await this.repo.eliminarPrenda(id);
+  }
+
+  async eliminarZona(id: number): Promise<void> {
+    const z = await this.zona(id);
+    if (z.estado) throw new ReglaNegocioError('Desactiva la zona antes de eliminarla');
+    if (await this.repo.zonaEnUso(id)) {
+      throw new ConflictoEstadoError('No se puede eliminar una zona usada en pedidos');
+    }
+    await this.repo.eliminarZona(id);
+  }
+
+  async eliminarEscala(id: number): Promise<void> {
+    const e = await this.escala(id);
+    if (e.estado) throw new ReglaNegocioError('Desactiva la escala antes de eliminarla');
+    await this.repo.eliminarEscala(id);
   }
 
   private async verificarSolapamiento(escala: DatosEscala, excluirId?: number): Promise<void> {

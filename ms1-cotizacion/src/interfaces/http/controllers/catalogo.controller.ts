@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { ROLES, UsuarioActual } from '../../../application/ports';
 import { GestionarCatalogo } from '../../../application/use-cases/gestionar-catalogo.use-case';
@@ -20,8 +20,7 @@ export class CatalogoController {
   @ApiQuery({ name: 'todos', required: false, description: 'ADMIN: incluir elementos desactivados' })
   @ApiOperation({ summary: 'Prendas, zonas y escalas (activas por defecto)' })
   async catalogo(@Usuario() u: UsuarioActual, @Query('todos') todos?: string) {
-    const incluirInactivos = todos === 'true' && u.roles.includes(ROLES.ADMIN);
-    const c = await this.uc.catalogo(!incluirInactivos);
+    const c = await this.uc.catalogoParaUsuario(u.roles, todos);
     return { prendas: c.prendas.map(prendaJson), zonas: c.zonas.map(zonaJson), escalas: c.escalas.map(escalaJson) };
   }
 
@@ -106,5 +105,32 @@ export class CatalogoController {
         estado: d.estado,
       }),
     );
+  }
+
+  @Delete('prendas/:id')
+  @HttpCode(204)
+  @Roles(ROLES.ADMIN)
+  @Auditar('PRENDA_ELIMINADA', 'prenda')
+  @ApiOperation({ summary: 'Elimina la prenda si está desactivada y sin pedidos' })
+  async eliminarPrenda(@Param('id', ParseIntPipe) id: number) {
+    await this.uc.eliminarPrenda(id);
+  }
+
+  @Delete('zonas/:id')
+  @HttpCode(204)
+  @Roles(ROLES.ADMIN)
+  @Auditar('ZONA_ELIMINADA', 'zona')
+  @ApiOperation({ summary: 'Elimina la zona si está desactivada y sin pedidos' })
+  async eliminarZona(@Param('id', ParseIntPipe) id: number) {
+    await this.uc.eliminarZona(id);
+  }
+
+  @Delete('escalas/:id')
+  @HttpCode(204)
+  @Roles(ROLES.ADMIN)
+  @Auditar('ESCALA_ELIMINADA', 'escala')
+  @ApiOperation({ summary: 'Elimina la escala si está desactivada' })
+  async eliminarEscala(@Param('id', ParseIntPipe) id: number) {
+    await this.uc.eliminarEscala(id);
   }
 }

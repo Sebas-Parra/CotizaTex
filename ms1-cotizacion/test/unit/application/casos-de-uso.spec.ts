@@ -7,12 +7,18 @@ import {
 } from '../../../src/application/use-cases/cotizar.use-cases';
 import {
   CambiarEstadoProduccion,
+  ConfirmarCotizacion,
+  ConsultarPagoQr,
   EnviarCotizacion,
   ObtenerPdfCotizacion,
+  RechazarPago,
   RegistrarPago,
+  RegistrarTransferenciaQr,
   ResponderCotizacion,
   SolicitarRevision,
+  VerificarPago,
 } from '../../../src/application/use-cases/flujo-pedido.use-cases';
+import { GestionarConfiguracionPago } from '../../../src/application/use-cases/gestionar-configuracion-pago.use-case';
 import { GenerarReporteVentas } from '../../../src/application/use-cases/reporte-ventas.use-case';
 import { VencerCotizaciones } from '../../../src/application/use-cases/vencer-cotizaciones.use-case';
 import { dinero } from '../../../src/domain/dinero';
@@ -29,6 +35,7 @@ import {
   ADMIN,
   CatalogoRepositorioEnMemoria,
   CLIENTE,
+  ConfiguracionPagoRepositorioEnMemoria,
   notificadorSimulado,
   OTRO_CLIENTE,
   PedidoRepositorioEnMemoria,
@@ -41,6 +48,7 @@ import { diasDespues, FECHA_BASE, lineasCasoObligatorio } from '../../helpers/fa
 function montar() {
   const pedidos = new PedidoRepositorioEnMemoria();
   const catalogo = new CatalogoRepositorioEnMemoria();
+  const configPago = new ConfiguracionPagoRepositorioEnMemoria();
   const reloj = new RelojFijo(FECHA_BASE);
   const notificador = notificadorSimulado();
   const pdf = pdfSimulado();
@@ -58,9 +66,15 @@ function montar() {
     consultar: new ConsultarPedidos(pedidos),
     disenos,
     revision: new SolicitarRevision(pedidos, disenos),
+    confirmar: new ConfirmarCotizacion(pedidos, disenos, pdf, notificador, reloj),
     enviar: new EnviarCotizacion(pedidos, pdf, notificador, reloj),
     responder: new ResponderCotizacion(pedidos, reloj),
     pagar: new RegistrarPago(pedidos, reloj),
+    verificarPago: new VerificarPago(pedidos, reloj),
+    rechazarPago: new RechazarPago(pedidos),
+    transferenciaQr: new RegistrarTransferenciaQr(pedidos, reloj),
+    consultaQr: new ConsultarPagoQr(pedidos, configPago, reloj),
+    gestionarCuenta: new GestionarConfiguracionPago(configPago),
     produccion: new CambiarEstadoProduccion(pedidos, notificador),
     vencer: new VencerCotizaciones(pedidos, notificador, reloj),
     reporte: new GenerarReporteVentas(pedidos),
@@ -118,7 +132,7 @@ describe('Casos de uso de cotización (application)', () => {
     await expect(s.actualizar.ejecutar(CLIENTE, id, nuevas)).rejects.toThrow(ConflictoEstadoError);
   });
 
-  it('ConsultarPedidos: el cliente ve solo los suyos; el personal ve todos', async () => {
+  it('ConsultarPedidos: el cliente ve sus borradores; el personal ve pedidos enviados a revisión o posteriores', async () => {
     const s = montar();
     const p = await s.crear.ejecutar(CLIENTE, lineasCasoObligatorio());
     await s.crear.ejecutar(OTRO_CLIENTE, lineasCasoObligatorio());
@@ -126,12 +140,17 @@ describe('Casos de uso de cotización (application)', () => {
 
     expect(await s.consultar.listarMios(CLIENTE)).toHaveLength(1);
     expect((await s.consultar.obtener(CLIENTE, id)).idPedido).toBe(id);
-    expect((await s.consultar.obtener(ADMIN, id)).idPedido).toBe(id);
-    expect((await s.consultar.obtener(PRODUCCION, id)).idPedido).toBe(id);
+    await expect(s.consultar.obtener(ADMIN, id)).rejects.toThrow(AccesoDenegadoError);
+    await expect(s.consultar.obtener(PRODUCCION, id)).rejects.toThrow(AccesoDenegadoError);
     await expect(s.consultar.obtener(OTRO_CLIENTE, id)).rejects.toThrow(AccesoDenegadoError);
     await expect(s.consultar.obtener(CLIENTE, 'no-existe')).rejects.toThrow(NoEncontradoError);
-    expect(await s.consultar.listar([E.BORRADOR])).toHaveLength(2);
-    expect(await s.consultar.listar()).toHaveLength(2);
+    expect(() => s.consultar.listar([E.BORRADOR])).toThrow(ValidacionError);
+    expect(await s.consultar.listar()).toHaveLength(0);
+
+    await s.revision.ejecutar(CLIENTE, id);
+    expect((await s.consultar.obtener(ADMIN, id)).idPedido).toBe(id);
+    expect((await s.consultar.obtener(PRODUCCION, id)).idPedido).toBe(id);
+    expect(await s.consultar.listar()).toHaveLength(1);
     expect(() => s.consultar.listar(['Pagado'])).toThrow(ValidacionError);
   });
 
@@ -265,6 +284,9 @@ describe('Casos de uso de cotización (application)', () => {
     expect(r.totalCobrado.toFixed(2)).toBe('150.00');
     await expect(s.reporte.ejecutar(new Date('x'), FECHA_BASE)).rejects.toThrow(ValidacionError);
     await expect(s.reporte.ejecutar(FECHA_BASE, diasDespues(FECHA_BASE, -1))).rejects.toThrow(ValidacionError);
+    await expect(s.reporte.ejecutar('2026-02-31', '2026-03-01')).rejects.toThrow(ValidacionError);
+    const rIso = await s.reporte.ejecutar('2026-12-01', '2026-12-02');
+    expect(rIso.cantidadPedidos).toBe(1);
   });
 
   it('ObtenerPdfCotizacion respeta el acceso', async () => {
@@ -286,5 +308,126 @@ describe('Casos de uso de cotización (application)', () => {
     );
     expect(repo.obtenerPorId).toHaveBeenCalledWith('x');
     expect(repo.guardar).not.toHaveBeenCalled();
+  });
+
+  it('Flujo QR Deuna: transferencia pendiente bloquea duplicados, Admin verifica y aprueba, y permite configurar cuenta', async () => {
+    const s = montar();
+    const id = await pedidoEnviado(s);
+    await s.responder.aceptar(CLIENTE, id);
+
+    await s.gestionarCuenta.actualizar({
+      banco: 'Deuna · Banco Pichincha',
+      titular: 'Taller CotizaTex',
+      numeroCuenta: '0987654321',
+      tipoCuenta: 'Cuenta Deuna',
+      urlBaseQr: 'http://192.168.1.20:3002/',
+    });
+
+    const previa = await s.consultaQr.ejecutar(id);
+    expect(previa.puedePagar).toBe(true);
+    expect(previa.montoSugerido).toBe(109.25);
+    expect(previa.cuenta.urlBaseQr).toBe('http://192.168.1.20:3002');
+
+    const tx = await s.transferenciaQr.ejecutar(id, dinero('109.25'));
+    expect(tx.pago.estado).toBe('PENDIENTE');
+    expect(tx.pedido.estado).toBe(E.ACEPTADA);
+
+    const trasTransferencia = await s.consultaQr.ejecutar(id);
+    expect(trasTransferencia.puedePagar).toBe(false);
+    expect(trasTransferencia.montoEnVerificacion).toBe(109.25);
+
+    const verificado = await s.verificarPago.ejecutar(id, tx.pago.idPago as string);
+    expect(verificado.estado).toBe(E.APROBADO);
+    expect(verificado.anticipoPagado.toFixed(2)).toBe('109.25');
+
+    const enAprobado = await s.consultaQr.ejecutar(id);
+    expect(enAprobado.puedePagar).toBe(false);
+    await expect(s.transferenciaQr.ejecutar(id, dinero('10'))).rejects.toThrow(ConflictoEstadoError);
+    await expect(s.pagar.ejecutar(id, { tipo: 'SALDO', monto: dinero('109.25'), medio: 'EFECTIVO' })).rejects.toThrow(
+      ConflictoEstadoError,
+    );
+
+    await s.produccion.ejecutar(id, E.EN_PRODUCCION);
+    const enProd = await s.consultaQr.ejecutar(id);
+    expect(enProd.puedePagar).toBe(false);
+    await expect(s.transferenciaQr.ejecutar(id, dinero('10'))).rejects.toThrow(ConflictoEstadoError);
+    await expect(s.pagar.ejecutar(id, { tipo: 'SALDO', monto: dinero('109.25'), medio: 'EFECTIVO' })).rejects.toThrow(
+      ConflictoEstadoError,
+    );
+
+    await s.produccion.ejecutar(id, E.LISTO);
+    const enListo = await s.consultaQr.ejecutar(id);
+    expect(enListo.puedePagar).toBe(true);
+    expect(enListo.tipoPagoPermitido).toBe('SALDO');
+    expect(enListo.montoMaximoPermitido).toBe(109.25);
+
+    const conSaldoPagado = await s.pagar.ejecutar(id, { tipo: 'SALDO', monto: dinero('109.25'), medio: 'EFECTIVO' });
+    expect(conSaldoPagado.saldoPendiente.toFixed(2)).toBe('0.00');
+    const yaPagado = await s.consultaQr.ejecutar(id);
+    expect(yaPagado.puedePagar).toBe(false);
+    expect(yaPagado.motivoBloqueo).toContain('deshabilitado');
+
+    await s.produccion.ejecutar(id, E.ENTREGADO);
+    const entregado = await s.consultaQr.ejecutar(id);
+    expect(entregado.puedePagar).toBe(false);
+    expect(entregado.motivoBloqueo).toContain('deshabilitado');
+  });
+
+  it('ConfirmarCotizacion, RechazarPago y GestionarConfiguracionPago validan reglas y estados', async () => {
+    const s = montar();
+    const borrador = await s.crear.ejecutar(CLIENTE, lineasCasoObligatorio());
+    const idB = borrador.idPedido as string;
+
+    const qrBorrador = await s.consultaQr.ejecutar(idB);
+    expect(qrBorrador.puedePagar).toBe(false);
+    await expect(s.transferenciaQr.ejecutar(idB, dinero('10'), 'REF-MANUAL')).rejects.toThrow(ConflictoEstadoError);
+
+    s.disenos.tieneDisenos.mockResolvedValueOnce(false);
+    await expect(s.confirmar.ejecutar(CLIENTE, idB)).rejects.toThrow(ReglaNegocioError);
+
+    const confirmada = await s.confirmar.ejecutar(CLIENTE, idB);
+    expect(confirmada.estado).toBe(E.ACEPTADA);
+    expect(s.notificador.cotizacionEnviada).toHaveBeenCalledTimes(1);
+
+    const tx = await s.transferenciaQr.ejecutar(idB, dinero('50'), 'DEUNA-MANUAL');
+    expect(tx.pago.referencia).toBe('DEUNA-MANUAL');
+    const trasRechazo = await s.rechazarPago.ejecutar(idB, tx.pago.idPago as string);
+    expect(trasRechazo.pagos[0].estado).toBe('RECHAZADO');
+
+    const cuentaActual = await s.gestionarCuenta.obtener();
+    expect(cuentaActual.banco).toContain('Deuna');
+    const sinUrl = await s.gestionarCuenta.actualizar({
+      banco: 'Banco Guayaquil',
+      titular: 'CotizaTex',
+      numeroCuenta: '123456',
+      tipoCuenta: 'Corriente',
+      urlBaseQr: '   ',
+    });
+    expect(sinUrl.urlBaseQr).toBeNull();
+    await expect(
+      s.gestionarCuenta.actualizar({
+        banco: ' ',
+        titular: 'CotizaTex',
+        numeroCuenta: '123',
+        tipoCuenta: 'Ahorros',
+      }),
+    ).rejects.toThrow(ValidacionError);
+    await expect(
+      s.gestionarCuenta.actualizar({
+        banco: 'Banco',
+        titular: 'x'.repeat(121),
+        numeroCuenta: '123',
+        tipoCuenta: 'Ahorros',
+      }),
+    ).rejects.toThrow(ValidacionError);
+    await expect(
+      s.gestionarCuenta.actualizar({
+        banco: 'Banco',
+        titular: 'CotizaTex',
+        numeroCuenta: '123',
+        tipoCuenta: 'Ahorros',
+        urlBaseQr: 'ftp://invalida',
+      }),
+    ).rejects.toThrow(ValidacionError);
   });
 });

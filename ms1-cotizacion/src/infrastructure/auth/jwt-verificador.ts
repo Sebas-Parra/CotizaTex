@@ -17,10 +17,6 @@ export function usuarioDesdeClaims(payload: JWTPayload): UsuarioActual {
   return { id: payload.sub, email: typeof payload.email === 'string' ? payload.email : '', roles };
 }
 
-/**
- * Valida el JWT RS256 localmente con la clave pública publicada por MS2 (JWKS).
- * jose guarda en caché las claves y solo vuelve a consultar MS2 si aparece un kid nuevo.
- */
 @Injectable()
 export class JoseJwtVerificador implements JwtVerificador {
   private readonly claves: JWTVerifyGetKey;

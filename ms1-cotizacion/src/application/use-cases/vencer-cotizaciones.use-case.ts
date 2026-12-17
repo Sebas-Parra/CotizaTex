@@ -1,17 +1,17 @@
 import { EstadoPedido } from '../../domain/estado-pedido';
-import { Notificador, PedidoRepositorio, Reloj } from '../ports';
+import { Bitacora, Notificador, PedidoRepositorio, Reloj } from '../ports';
 
 export interface ResultadoVencimiento {
   revisados: number;
   vencidos: string[];
 }
 
-/** RF-14 / RN-06: marca «Vencida» toda cotización sin anticipo cuya vigencia de 15 días expiró. */
 export class VencerCotizaciones {
   constructor(
     private readonly pedidos: PedidoRepositorio,
     private readonly notificador: Notificador,
     private readonly reloj: Reloj,
+    private readonly bitacora?: Bitacora,
   ) {}
 
   async ejecutar(): Promise<ResultadoVencimiento> {
@@ -19,13 +19,24 @@ export class VencerCotizaciones {
     const candidatos = await this.pedidos.listar({
       estados: [EstadoPedido.ENVIADA, EstadoPedido.ACEPTADA],
     });
-    const vencidos: string[] = [];
+    const guardados = [];
     for (const pedido of candidatos) {
       if (pedido.vencerSiCorresponde(ahora)) {
-        const guardado = await this.pedidos.guardar(pedido);
-        await this.notificador.cotizacionVencida(guardado);
-        vencidos.push(guardado.idPedido as string);
+        guardados.push(await this.pedidos.guardar(pedido));
       }
+    }
+    await Promise.allSettled(guardados.map((g) => this.notificador.cotizacionVencida(g)));
+    const vencidos = guardados.map((g) => g.idPedido as string);
+    if (this.bitacora && vencidos.length > 0) {
+      await this.bitacora.registrarLote(
+        vencidos.map((id) => ({
+          accion: 'COTIZACION_VENCIDA',
+          recurso: 'pedido',
+          idRecurso: id,
+          idUsuario: null,
+          rol: 'SISTEMA',
+        })),
+      );
     }
     return { revisados: candidatos.length, vencidos };
   }
