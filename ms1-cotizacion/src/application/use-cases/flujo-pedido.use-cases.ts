@@ -167,7 +167,8 @@ export class RegistrarTransferenciaQr {
       throw new ConflictoEstadoError('Este pedido no admite pagos en su estado actual');
     }
     const refLimpia = referencia?.trim();
-    const codigoRef = refLimpia && refLimpia.length > 0 ? refLimpia : `DEUNA-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const codigoRef =
+      refLimpia && refLimpia.length > 0 ? refLimpia : `DEUNA-${randomBytes(3).toString('hex').toUpperCase()}`;
     const ahora = this.reloj.ahora();
     const pagoNuevo = pedido.registrarPago(tipo, monto, 'TRANSFERENCIA', ahora, {
       estado: 'PENDIENTE',

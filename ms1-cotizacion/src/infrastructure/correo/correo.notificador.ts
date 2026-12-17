@@ -25,11 +25,7 @@ function codigo(p: Pedido): string {
 }
 
 function escaparHtml(valor: string): string {
-  return valor
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+  return valor.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 }
 
 function plantillaHtml({

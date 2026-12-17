@@ -235,9 +235,8 @@ export class Pedido {
   }
 
   verificarPago(idPago: string, ahora: Date): Pago {
-    const idx = this.props.pagos.findIndex((p) => p.idPago === idPago);
-    if (idx < 0) throw new NoEncontradoError('Pago no encontrado');
-    const pago = this.props.pagos[idx];
+    const pago = this.props.pagos.find((p) => p.idPago === idPago);
+    if (!pago) throw new NoEncontradoError('Pago no encontrado');
     if ((pago.estado ?? 'VERIFICADO') !== 'PENDIENTE') {
       throw new ConflictoEstadoError('Solo se pueden verificar pagos pendientes');
     }
@@ -272,19 +271,18 @@ export class Pedido {
       this.props.saldoPagado = redondear(this.props.saldoPagado.plus(pago.monto));
     }
     const actualizado: Pago = { ...pago, estado: 'VERIFICADO' };
-    this.props.pagos[idx] = actualizado;
+    this.props.pagos = this.props.pagos.map((p) => (p.idPago === idPago ? actualizado : p));
     return actualizado;
   }
 
   rechazarPago(idPago: string): Pago {
-    const idx = this.props.pagos.findIndex((p) => p.idPago === idPago);
-    if (idx < 0) throw new NoEncontradoError('Pago no encontrado');
-    const pago = this.props.pagos[idx];
+    const pago = this.props.pagos.find((p) => p.idPago === idPago);
+    if (!pago) throw new NoEncontradoError('Pago no encontrado');
     if ((pago.estado ?? 'VERIFICADO') !== 'PENDIENTE') {
       throw new ConflictoEstadoError('Solo se pueden rechazar pagos pendientes');
     }
     const actualizado: Pago = { ...pago, estado: 'RECHAZADO' };
-    this.props.pagos[idx] = actualizado;
+    this.props.pagos = this.props.pagos.map((p) => (p.idPago === idPago ? actualizado : p));
     return actualizado;
   }
 

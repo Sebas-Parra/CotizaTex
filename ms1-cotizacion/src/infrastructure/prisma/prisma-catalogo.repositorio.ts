@@ -84,7 +84,10 @@ export class PrismaCatalogoRepositorio implements CatalogoRepositorio {
     return { ...escala(await this.prisma.escalaDescuento.create({ data: aDb(d) as never })), enUso: false };
   }
   async actualizarEscala(id: number, d: Partial<DatosEscala>) {
-    return { ...escala(await this.prisma.escalaDescuento.update({ where: { idEscala: id }, data: aDb(d) })), enUso: false };
+    return {
+      ...escala(await this.prisma.escalaDescuento.update({ where: { idEscala: id }, data: aDb(d) })),
+      enUso: false,
+    };
   }
   async prendaEnUso(id: number): Promise<boolean> {
     return (await this.prisma.detallePedido.count({ where: { idPrenda: id } })) > 0;

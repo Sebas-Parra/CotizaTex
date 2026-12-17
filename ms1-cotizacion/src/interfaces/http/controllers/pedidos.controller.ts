@@ -172,7 +172,9 @@ export class PedidosController {
   @HttpCode(200)
   @Roles(ROLES.ADMIN)
   @Auditar('PAGO_VERIFICADO', 'pedido')
-  @ApiOperation({ summary: 'Verifica una transferencia pendiente y actualiza el estado del pedido si cubre el anticipo' })
+  @ApiOperation({
+    summary: 'Verifica una transferencia pendiente y actualiza el estado del pedido si cubre el anticipo',
+  })
   async verificarPago(@Id() id: string, @IdPago() idPago: string) {
     return pedidoJson(await this.verificarPagoUc.ejecutar(id, idPago));
   }
