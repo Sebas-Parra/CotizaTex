@@ -24,7 +24,7 @@ export class GestionarConfiguracionPago {
     return this.repo.obtener();
   }
 
-  actualizar(datos: {
+  async actualizar(datos: {
     banco: string;
     titular: string;
     numeroCuenta: string;
