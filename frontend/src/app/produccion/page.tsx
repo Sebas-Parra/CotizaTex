@@ -5,6 +5,8 @@ import { DisenosPedido } from '@/components/DisenosPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, invalidarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
 const COLUMNAS: Array<{ estado: EstadoPedido; siguiente: EstadoPedido; accion: string; acento: string }> = [
@@ -15,17 +17,30 @@ const COLUMNAS: Array<{ estado: EstadoPedido; siguiente: EstadoPedido; accion: s
 
 export default function TableroProduccion() {
   const { notificar } = useToast();
-  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(() => leerCache<Pedido[]>('produccion/pedidos'));
   const [busqueda, setBusqueda] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
   const cargar = useCallback(() => {
     api<Pedido[]>(`cotizacion/pedidos?estado=${encodeURIComponent('Aprobado,En producción,Listo')}`)
-      .then(setPedidos)
+      .then((datos) => {
+        guardarCache('produccion/pedidos', datos);
+        setPedidos(datos);
+      })
       .catch((e) => setError(mensajeError(e)));
   }, []);
   useEffect(cargar, [cargar]);
+
+  const recargarSilencioso = useCallback(() => {
+    void api<Pedido[]>(`cotizacion/pedidos?estado=${encodeURIComponent('Aprobado,En producción,Listo')}`)
+      .then((datos) => {
+        guardarCache('produccion/pedidos', datos);
+        setPedidos(datos);
+      })
+      .catch(() => undefined);
+  }, []);
+  useAutoRefresco(recargarSilencioso, 4000, true);
 
   async function avanzar(p: Pedido, destino: EstadoPedido) {
     setOcupado(p.idPedido);
@@ -34,13 +49,16 @@ export default function TableroProduccion() {
         method: 'PATCH',
         json: { estado: destino },
       });
-      setPedidos((prev) =>
-        prev
-          ? prev
-              .map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item))
-              .filter((item) => item.estado !== 'Entregado')
-          : prev,
-      );
+      setPedidos((prev) => {
+        if (!prev) return prev;
+        const siguiente = prev
+          .map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item))
+          .filter((item) => item.estado !== 'Entregado');
+        guardarCache('produccion/pedidos', siguiente);
+        return siguiente;
+      });
+      guardarCache(`cotizacion/pedidos/${p.idPedido}`, actualizado);
+      invalidarCache('cotizacion/auditoria');
       notificar(`Pedido #${codigo(p.idPedido)} → ${destino}${destino === 'Listo' ? ' (se avisó al cliente por correo)' : ''}.`, 'exito');
     } catch (e) {
       notificar(mensajeError(e), 'error');
@@ -118,7 +136,14 @@ export default function TableroProduccion() {
                         {col.estado === 'Listo' && (
                           <div className="flex items-center justify-between rounded-xl bg-crema px-3 py-2 text-sm">
                             <span className="text-cafe-medio">Saldo pendiente</span>
-                            <strong className="tabular-nums">{usd(p.saldoPendiente)}</strong>
+                            <div className="flex items-center gap-2">
+                              {p.saldoPendiente === 0 && (
+                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-900 ring-1 ring-emerald-400">
+                                  Pagado
+                                </span>
+                              )}
+                              <strong className="tabular-nums">{usd(p.saldoPendiente)}</strong>
+                            </div>
                           </div>
                         )}
                         <button className="btn-primario w-full" disabled={ocupado !== null || bloqueado} onClick={() => avanzar(p, col.siguiente)}>

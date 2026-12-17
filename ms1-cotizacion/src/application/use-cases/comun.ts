@@ -1,4 +1,5 @@
 import { AccesoDenegadoError, NoEncontradoError } from '../../domain/errores';
+import { EstadoPedido } from '../../domain/estado-pedido';
 import { Pedido } from '../../domain/pedido';
 import { PedidoRepositorio, ROLES, UsuarioActual } from '../ports';
 
@@ -15,6 +16,9 @@ export async function cargarPedido(repo: PedidoRepositorio, idPedido: string): P
 export function verificarLectura(pedido: Pedido, usuario: UsuarioActual): void {
   if (!pedido.esDe(usuario.id) && !esPersonal(usuario)) {
     throw new AccesoDenegadoError('No tienes acceso a este pedido');
+  }
+  if (pedido.estado === EstadoPedido.BORRADOR && !pedido.esDe(usuario.id)) {
+    throw new AccesoDenegadoError('No puedes acceder a un borrador de otro cliente');
   }
 }
 

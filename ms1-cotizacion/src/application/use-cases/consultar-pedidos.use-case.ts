@@ -1,4 +1,4 @@
-import { esEstadoValido, NombreEstado } from '../../domain/estado-pedido';
+import { ESTADOS, esEstadoValido, EstadoPedido, NombreEstado } from '../../domain/estado-pedido';
 import { ValidacionError } from '../../domain/errores';
 import { Pedido } from '../../domain/pedido';
 import { PedidoRepositorio, UsuarioActual } from '../ports';
@@ -22,6 +22,11 @@ export class ConsultarPedidos {
     if (invalidos.length > 0) {
       throw new ValidacionError(`Estados desconocidos: ${invalidos.join(', ')}`);
     }
-    return this.pedidos.listar({ estados: estados as NombreEstado[] });
+    if (estados.includes(EstadoPedido.BORRADOR)) {
+      throw new ValidacionError('Los borradores son privados del cliente');
+    }
+    const filtroEstados =
+      estados.length > 0 ? (estados as NombreEstado[]) : ESTADOS.filter((e) => e !== EstadoPedido.BORRADOR);
+    return this.pedidos.listar({ estados: filtroEstados });
   }
 }

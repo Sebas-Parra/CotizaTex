@@ -7,6 +7,7 @@ import { PasosPedido } from '@/components/PasosPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Dato, Titulo } from '@/components/ui';
 import { api, mensajeError, usd } from '@/lib/api';
+import { apiConCache } from '@/lib/cache';
 import { COLORES, hexDeColor, TALLAS } from '@/lib/prenda';
 import type { Catalogo, Cotizacion, LineaPedido, Pedido } from '@/lib/tipos';
 
@@ -42,7 +43,7 @@ export default function ArmaTuPedido() {
   };
 
   useEffect(() => {
-    api<Catalogo>('cotizacion/catalogo')
+    apiConCache<Catalogo>('cotizacion/catalogo')
       .then((c) => {
         setCatalogo(c);
         const inicial: GrupoPedido = {

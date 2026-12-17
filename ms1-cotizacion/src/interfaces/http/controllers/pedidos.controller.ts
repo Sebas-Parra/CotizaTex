@@ -19,20 +19,26 @@ import { ConsultarPedidos } from '../../../application/use-cases/consultar-pedid
 import { ActualizarPedido, CalcularCotizacion, CrearPedido } from '../../../application/use-cases/cotizar.use-cases';
 import {
   CambiarEstadoProduccion,
+  ConfirmarCotizacion,
+  ConsultarPagoQr,
   EnviarCotizacion,
   ObtenerPdfCotizacion,
+  RechazarPago,
   RegistrarPago,
+  RegistrarTransferenciaQr,
   ResponderCotizacion,
   SolicitarRevision,
+  VerificarPago,
 } from '../../../application/use-cases/flujo-pedido.use-cases';
 import { dinero } from '../../../domain/dinero';
 import { NombreEstado } from '../../../domain/estado-pedido';
-import { CambioEstadoDto, PagoDto, PedidoDto } from '../dto/dtos';
+import { CambioEstadoDto, PagoDto, PedidoDto, TransferenciaQrDto } from '../dto/dtos';
 import { Auditar } from '../auditoria.interceptor';
-import { Roles, Usuario } from '../guards/auth';
+import { Publico, Roles, Usuario } from '../guards/auth';
 import { cotizacionJson, pedidoJson } from '../presentadores';
 
 const Id = () => Param('id', new ParseUUIDPipe({ version: '4' }));
+const IdPago = () => Param('idPago', new ParseUUIDPipe({ version: '4' }));
 
 @ApiTags('Pedidos y cotizaciones')
 @ApiBearerAuth()
@@ -44,9 +50,14 @@ export class PedidosController {
     private readonly actualizar: ActualizarPedido,
     private readonly consultar: ConsultarPedidos,
     private readonly revision: SolicitarRevision,
+    private readonly confirmar: ConfirmarCotizacion,
     private readonly enviar: EnviarCotizacion,
     private readonly responder: ResponderCotizacion,
     private readonly pagar: RegistrarPago,
+    private readonly verificarPagoUc: VerificarPago,
+    private readonly rechazarPagoUc: RechazarPago,
+    private readonly transferenciaQrUc: RegistrarTransferenciaQr,
+    private readonly consultaQrUc: ConsultarPagoQr,
     private readonly produccion: CambiarEstadoProduccion,
     private readonly pdf: ObtenerPdfCotizacion,
   ) {}
@@ -107,6 +118,15 @@ export class PedidosController {
     return pedidoJson(await this.revision.ejecutar(u, id));
   }
 
+  @Post('pedidos/:id/confirmar')
+  @HttpCode(200)
+  @Roles(ROLES.CLIENTE)
+  @Auditar('COTIZACION_ACEPTADA', 'pedido')
+  @ApiOperation({ summary: 'Confirma cotización directamente: genera PDF, envía correo y pasa a Aceptada' })
+  async confirmarCotizacion(@Usuario() u: UsuarioActual, @Id() id: string) {
+    return pedidoJson(await this.confirmar.ejecutar(u, id));
+  }
+
   @Post('pedidos/:id/enviar')
   @HttpCode(200)
   @Roles(ROLES.ADMIN)
@@ -146,6 +166,52 @@ export class PedidosController {
   @ApiOperation({ summary: 'Historial de pagos del pedido' })
   async pagos(@Usuario() u: UsuarioActual, @Id() id: string) {
     return pedidoJson(await this.consultar.obtener(u, id)).pagos;
+  }
+
+  @Post('pedidos/:id/pagos/:idPago/verificar')
+  @HttpCode(200)
+  @Roles(ROLES.ADMIN)
+  @Auditar('PAGO_VERIFICADO', 'pedido')
+  @ApiOperation({ summary: 'Verifica una transferencia pendiente y actualiza el estado del pedido si cubre el anticipo' })
+  async verificarPago(@Id() id: string, @IdPago() idPago: string) {
+    return pedidoJson(await this.verificarPagoUc.ejecutar(id, idPago));
+  }
+
+  @Post('pedidos/:id/pagos/:idPago/rechazar')
+  @HttpCode(200)
+  @Roles(ROLES.ADMIN)
+  @Auditar('PAGO_RECHAZADO', 'pedido')
+  @ApiOperation({ summary: 'Rechaza una transferencia pendiente que no ingresó en cuenta' })
+  async rechazarPago(@Id() id: string, @IdPago() idPago: string) {
+    return pedidoJson(await this.rechazarPagoUc.ejecutar(id, idPago));
+  }
+
+  @Get('pagos-qr/:id')
+  @Publico()
+  @ApiOperation({ summary: 'Consulta el resumen seguro y cuenta Deuna para pagar mediante QR móvil' })
+  consultarQr(@Id() id: string) {
+    return this.consultaQrUc.ejecutar(id);
+  }
+
+  @Post('pagos-qr/:id')
+  @Publico()
+  @Auditar('TRANSFERENCIA_ENVIADA', 'pedido')
+  @ApiOperation({ summary: 'Registra una transferencia simulada por QR en estado PENDIENTE de validación' })
+  async registrarQr(@Id() id: string, @Body() dto: TransferenciaQrDto) {
+    const r = await this.transferenciaQrUc.ejecutar(id, dinero(dto.monto), dto.referencia);
+    return {
+      idPedido: r.pedido.idPedido,
+      pedido: pedidoJson(r.pedido),
+      pago: {
+        idPago: r.pago.idPago,
+        tipo: r.pago.tipo,
+        monto: Number(r.pago.monto.toFixed(2)),
+        medio: r.pago.medio,
+        estado: r.pago.estado ?? 'PENDIENTE',
+        referencia: r.pago.referencia ?? null,
+        fecha: r.pago.fecha,
+      },
+    };
   }
 
   @Patch('pedidos/:id/estado')

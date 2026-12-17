@@ -46,8 +46,11 @@ export function pedidoJson(p: Pedido) {
     total: n(p.total),
     anticipoMinimo: n(p.anticipoMinimo),
     anticipoPagado: n(p.anticipoPagado),
+    anticipoPendienteVerificacion: n(p.anticipoPendienteVerificacion),
     saldoPagado: n(p.saldoPagado),
     saldoPendiente: n(p.saldoPendiente),
+    saldoPendienteVerificacion: n(p.saldoPendienteVerificacion),
+    montoEnVerificacion: n(p.montoEnVerificacion),
     detalles: p.detalles.map((d) => ({
       idDetalle: d.idDetalle,
       idPrenda: d.idPrenda,
@@ -64,14 +67,16 @@ export function pedidoJson(p: Pedido) {
       tipo: pg.tipo,
       monto: n(pg.monto),
       medio: pg.medio,
+      estado: pg.estado ?? 'VERIFICADO',
+      referencia: pg.referencia ?? null,
       fecha: pg.fecha,
     })),
   };
 }
 
-export const prendaJson = (p: Prenda) => ({ ...p, precioBase: n(p.precioBase) });
-export const zonaJson = (z: ZonaImpresion) => ({ ...z, recargoPrecio: n(z.recargoPrecio) });
-export const escalaJson = (e: EscalaDescuento) => ({ ...e, porcentaje: n(e.porcentaje) });
+export const prendaJson = (p: Prenda) => ({ ...p, precioBase: n(p.precioBase), enUso: Boolean(p.enUso) });
+export const zonaJson = (z: ZonaImpresion) => ({ ...z, recargoPrecio: n(z.recargoPrecio), enUso: Boolean(z.enUso) });
+export const escalaJson = (e: EscalaDescuento) => ({ ...e, porcentaje: n(e.porcentaje), enUso: Boolean(e.enUso) });
 
 export function reporteJson(r: ReporteVentas) {
   return {

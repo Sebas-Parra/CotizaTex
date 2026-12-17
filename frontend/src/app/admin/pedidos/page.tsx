@@ -1,28 +1,51 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
-const ESTADOS: EstadoPedido[] = ['Borrador', 'Por revisar', 'Enviada', 'Aceptada', 'Rechazada', 'Vencida', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
+const ESTADOS: EstadoPedido[] = ['Por revisar', 'Enviada', 'Aceptada', 'Rechazada', 'Vencida', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
+
+const rutaPedidos = (f: string) => `cotizacion/pedidos${f ? `?estado=${encodeURIComponent(f)}` : ''}`;
 
 export default function PedidosAdmin() {
   const [filtro, setFiltro] = useState<string>('');
-  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(() => leerCache<Pedido[]>(rutaPedidos('')));
   const [error, setError] = useState<string | null>(null);
+
+  const cargarSilencioso = useCallback(() => {
+    const ruta = rutaPedidos(filtro);
+    api<Pedido[]>(ruta)
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setPedidos(datos);
+      })
+      .catch(() => undefined);
+  }, [filtro]);
 
   useEffect(() => {
     const ctrl = new AbortController();
+    const ruta = rutaPedidos(filtro);
+    const enCache = leerCache<Pedido[]>(ruta);
+    if (enCache) setPedidos(enCache);
+    else setPedidos(null);
     setError(null);
-    api<Pedido[]>(`cotizacion/pedidos${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`, { signal: ctrl.signal })
-      .then(setPedidos)
+    api<Pedido[]>(ruta, { signal: ctrl.signal })
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setPedidos(datos);
+      })
       .catch((e) => {
         if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
       });
     return () => ctrl.abort();
   }, [filtro]);
+
+  useAutoRefresco(cargarSilencioso, 6000, true);
 
   return (
     <>

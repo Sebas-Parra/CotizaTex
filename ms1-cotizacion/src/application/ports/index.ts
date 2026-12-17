@@ -23,9 +23,25 @@ export interface FiltroPedidos {
 
 export interface PedidoRepositorio {
   crear(pedido: Pedido): Promise<Pedido>;
-  guardar(pedido: Pedido, opciones?: { reemplazarDetalles?: boolean; pagoNuevo?: Pago }): Promise<Pedido>;
+  guardar(
+    pedido: Pedido,
+    opciones?: { reemplazarDetalles?: boolean; pagoNuevo?: Pago; pagoActualizado?: Pago },
+  ): Promise<Pedido>;
   obtenerPorId(idPedido: string): Promise<Pedido | null>;
   listar(filtro: FiltroPedidos): Promise<Pedido[]>;
+}
+
+export interface ConfiguracionPago {
+  banco: string;
+  titular: string;
+  numeroCuenta: string;
+  tipoCuenta: string;
+  urlBaseQr: string | null;
+}
+
+export interface ConfiguracionPagoRepositorio {
+  obtener(): Promise<ConfiguracionPago>;
+  guardar(datos: ConfiguracionPago): Promise<ConfiguracionPago>;
 }
 
 export interface DatosPrenda {
@@ -58,6 +74,11 @@ export interface CatalogoRepositorio {
   actualizarZona(id: number, datos: Partial<DatosZona>): Promise<ZonaImpresion>;
   crearEscala(datos: DatosEscala): Promise<EscalaDescuento>;
   actualizarEscala(id: number, datos: Partial<DatosEscala>): Promise<EscalaDescuento>;
+  eliminarPrenda(id: number): Promise<void>;
+  eliminarZona(id: number): Promise<void>;
+  eliminarEscala(id: number): Promise<void>;
+  prendaEnUso(id: number): Promise<boolean>;
+  zonaEnUso(id: number): Promise<boolean>;
   existeNombrePrenda(nombre: string, excluirId?: number): Promise<boolean>;
   existeNombreZona(nombre: string, excluirId?: number): Promise<boolean>;
 }
@@ -114,4 +135,5 @@ export const TOKENS = {
   Reloj: Symbol('Reloj'),
   Bitacora: Symbol('Bitacora'),
   VerificadorDisenos: Symbol('VerificadorDisenos'),
+  ConfiguracionPagoRepositorio: Symbol('ConfiguracionPagoRepositorio'),
 } as const;

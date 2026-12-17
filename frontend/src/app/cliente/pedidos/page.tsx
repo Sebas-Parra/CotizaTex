@@ -1,21 +1,40 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { Pedido } from '@/lib/tipos';
 
 type FiltroCliente = 'todos' | 'pendientes' | 'activos' | 'cerrados';
 
 export default function MisPedidos() {
-  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(() => leerCache<Pedido[]>('cotizacion/pedidos/mios'));
   const [filtro, setFiltro] = useState<FiltroCliente>('todos');
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    api<Pedido[]>('cotizacion/pedidos/mios').then(setPedidos).catch((e) => setError(mensajeError(e)));
+  const cargar = useCallback(() => {
+    api<Pedido[]>('cotizacion/pedidos/mios')
+      .then((datos) => {
+        guardarCache('cotizacion/pedidos/mios', datos);
+        setPedidos(datos);
+      })
+      .catch((e) => setError(mensajeError(e)));
   }, []);
+
+  const recargarSilencioso = useCallback(() => {
+    api<Pedido[]>('cotizacion/pedidos/mios')
+      .then((datos) => {
+        guardarCache('cotizacion/pedidos/mios', datos);
+        setPedidos(datos);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(cargar, [cargar]);
+  useAutoRefresco(recargarSilencioso, 6000, true);
 
   const pendientes = pedidos?.filter((p) => ['Borrador', 'Por revisar', 'Enviada', 'Aceptada'].includes(p.estado)).length ?? 0;
   const enProceso = pedidos?.filter((p) => ['Aprobado', 'En producción', 'Listo'].includes(p.estado)).length ?? 0;

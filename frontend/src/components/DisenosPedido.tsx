@@ -6,14 +6,38 @@ import { hexDeColor, vistaDeZona } from '@/lib/prenda';
 import type { Diseno, Pedido } from '@/lib/tipos';
 import { Camiseta } from './Camiseta';
 
+const TTL_DISENOS_MS = 60_000;
+const cacheDisenos = new Map<string, { datos: Diseno[]; expira: number }>();
+
 export function DisenosPedido({ pedido, compacto = false }: { pedido: Pedido; compacto?: boolean }) {
-  const [disenos, setDisenos] = useState<Diseno[] | null>(null);
+  const [disenos, setDisenos] = useState<Diseno[] | null>(() => {
+    const entry = cacheDisenos.get(pedido.idPedido);
+    return entry && Date.now() < entry.expira ? entry.datos : null;
+  });
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    const entry = cacheDisenos.get(pedido.idPedido);
+    if (entry && Date.now() < entry.expira) {
+      setDisenos(entry.datos);
+      setError(false);
+      return;
+    }
+    let activo = true;
     api<Diseno[]>(`diseno/disenos?id_pedido=${pedido.idPedido}`)
-      .then(setDisenos)
-      .catch(() => setError(true));
+      .then((lista) => {
+        cacheDisenos.set(pedido.idPedido, { datos: lista, expira: Date.now() + TTL_DISENOS_MS });
+        if (activo) {
+          setDisenos(lista);
+          setError(false);
+        }
+      })
+      .catch(() => {
+        if (activo) setError(true);
+      });
+    return () => {
+      activo = false;
+    };
   }, [pedido.idPedido]);
 
   if (error) return <p className="text-sm text-red-700">No se pudieron cargar los diseños.</p>;

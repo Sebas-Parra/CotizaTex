@@ -10,26 +10,50 @@ import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
 import { guardarPasoBorrador, limpiarPasoBorrador } from '@/lib/borrador-paso';
+import { guardarCache, invalidarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { Pedido } from '@/lib/tipos';
 
 export default function CotizacionPedido({ params }: { params: { id: string } }) {
   const { notificar } = useToast();
-  const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [pedido, setPedido] = useState<Pedido | null>(() => leerCache<Pedido>(`cotizacion/pedidos/${params.id}`));
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmarRechazo, setConfirmarRechazo] = useState(false);
 
   const cargar = useCallback(() => {
     guardarPasoBorrador(params.id, 'cotizacion');
-    api<Pedido>(`cotizacion/pedidos/${params.id}`).then(setPedido).catch((e) => setErrorCarga(mensajeError(e)));
+    api<Pedido>(`cotizacion/pedidos/${params.id}`)
+      .then((datos) => {
+        guardarCache(`cotizacion/pedidos/${params.id}`, datos);
+        setPedido(datos);
+      })
+      .catch((e) => setErrorCarga(mensajeError(e)));
   }, [params.id]);
   useEffect(cargar, [cargar]);
+
+  const recargarSilencioso = useCallback(() => {
+    void api<Pedido>(`cotizacion/pedidos/${params.id}`)
+      .then((datos) => {
+        guardarCache(`cotizacion/pedidos/${params.id}`, datos);
+        setPedido(datos);
+      })
+      .catch(() => undefined);
+  }, [params.id]);
+
+  const activoAuto = Boolean(
+    pedido && !['Borrador', 'Entregado', 'Rechazada', 'Vencida'].includes(pedido.estado),
+  );
+  useAutoRefresco(recargarSilencioso, 6000, activoAuto);
 
   async function accion(ruta: string, exito: string) {
     setOcupado(true);
     try {
-      setPedido(await api<Pedido>(`cotizacion/pedidos/${params.id}/${ruta}`, { method: 'POST' }));
-      if (ruta === 'solicitar-revision') limpiarPasoBorrador(params.id);
+      const actualizado = await api<Pedido>(`cotizacion/pedidos/${params.id}/${ruta}`, { method: 'POST' });
+      guardarCache(`cotizacion/pedidos/${params.id}`, actualizado);
+      invalidarCache('cotizacion/pedidos/mios');
+      setPedido(actualizado);
+      if (ruta === 'confirmar' || ruta === 'solicitar-revision') limpiarPasoBorrador(params.id);
       notificar(exito, 'exito');
     } catch (e) {
       notificar(mensajeError(e), 'error');
@@ -50,15 +74,15 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
       >
         <InsigniaEstado estado={pedido.estado} />
         <Link href="/cliente/pedidos" className="btn-secundario">
-          Volver a Mis pedidos
+          ← Volver a Mis pedidos
         </Link>
       </Titulo>
 
       {pedido.estado === 'Borrador' && (
         <section className="tarjeta space-y-3 border-cafe/25">
-          <h2>Último paso: envía tu pedido a revisión</h2>
+          <h2>Último paso: acepta tu cotización</h2>
           <p className="text-sm text-cafe/80">
-            Revisa que tus prendas, tallas, diseños y vista previa estén correctos y envíalo para recibir tu cotización formal en PDF.
+            Al confirmar generaremos tu factura en PDF, te la enviaremos por correo y quedará lista para registrar el anticipo del 50 %.
           </p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -66,15 +90,33 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
               disabled={ocupado}
               onClick={() =>
                 void accion(
-                  'solicitar-revision',
-                  'Enviamos tu pedido a revisión. Te avisaremos por correo cuando la cotización esté lista.',
+                  'confirmar',
+                  '¡Cotización confirmada! Te enviamos la factura por correo. Realiza el anticipo del 50 % para iniciar la producción.',
                 )
               }
             >
-              {ocupado ? 'Enviando…' : 'Enviar a revisión'}
+              {ocupado ? 'Confirmando…' : 'Aceptar y generar cotización'}
             </button>
             <Link href={`/cliente/pedidos/${pedido.idPedido}/vista-previa`} className="btn-secundario">
               Editar vista previa 2D
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {pedido.estado === 'Aceptada' && (
+        <section className="tarjeta space-y-3 border-indigo-300">
+          <h2>Cotización aceptada</h2>
+          <p className="text-sm text-cafe/85">
+            Realiza un anticipo de al menos <strong>{usd(pedido.anticipoMinimo)}</strong> antes del{' '}
+            <strong>{fecha(pedido.fechaVencimiento)}</strong> para aprobar la producción.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/bff/cotizacion/pedidos/${pedido.idPedido}/pdf`} className="btn-primario">
+              Descargar factura
+            </a>
+            <Link href="/cliente/pedidos" className="btn-secundario">
+              Ver en Mis pedidos
             </Link>
           </div>
         </section>
@@ -85,7 +127,7 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
           <div>
             <h2>Pedido en revisión</h2>
             <p className="text-sm text-cafe-medio">
-              El emprendedor está revisando tu pedido. Recibirás tu cotización oficial en PDF por correo.
+              El emprendedor está revisando tu pedido. Recibirás tu factura por correo.
             </p>
           </div>
           <Link href="/cliente/pedidos" className="btn-primario">
@@ -113,7 +155,7 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
               Rechazar
             </button>
             <a href={`/bff/cotizacion/pedidos/${pedido.idPedido}/pdf`} className="btn-secundario">
-              Descargar PDF
+              Descargar factura
             </a>
           </div>
         </section>
@@ -124,7 +166,7 @@ export default function CotizacionPedido({ params }: { params: { id: string } })
           <h2>Detalle y totales</h2>
           {pedido.fechaEnvio && (
             <a href={`/bff/cotizacion/pedidos/${pedido.idPedido}/pdf`} className="text-sm font-semibold underline">
-              Descargar PDF
+              Descargar factura
             </a>
           )}
         </div>

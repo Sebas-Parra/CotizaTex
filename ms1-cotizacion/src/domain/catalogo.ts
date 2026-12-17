@@ -6,6 +6,7 @@ export interface Prenda {
   nombrePrenda: string;
   precioBase: Dinero;
   estado: boolean;
+  enUso?: boolean;
 }
 
 export interface ZonaImpresion {
@@ -13,6 +14,7 @@ export interface ZonaImpresion {
   nombreZona: string;
   recargoPrecio: Dinero;
   estado: boolean;
+  enUso?: boolean;
 }
 
 export interface EscalaDescuento {
@@ -21,6 +23,7 @@ export interface EscalaDescuento {
   cantidadMaxima: number;
   porcentaje: Dinero;
   estado: boolean;
+  enUso?: boolean;
 }
 
 export interface Catalogo {

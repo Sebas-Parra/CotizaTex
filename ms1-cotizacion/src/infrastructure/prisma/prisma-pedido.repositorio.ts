@@ -4,7 +4,7 @@ import { FiltroPedidos, PedidoRepositorio } from '../../application/ports';
 import { DetallePedido } from '../../domain/pedido';
 import { dinero } from '../../domain/dinero';
 import { estadoPorId, idEstado } from '../../domain/estado-pedido';
-import { MedioPago, Pago, Pedido, TipoPago } from '../../domain/pedido';
+import { EstadoPago, MedioPago, Pago, Pedido, TipoPago } from '../../domain/pedido';
 import { PrismaService } from './prisma.service';
 
 const INCLUIR = {
@@ -53,6 +53,8 @@ function aDominio(r: PedidoConRelaciones): Pedido {
         tipo: p.tipo as TipoPago,
         monto: dinero(p.monto.toString()),
         medio: p.medio as MedioPago,
+        estado: (p.estado as EstadoPago) ?? 'VERIFICADO',
+        referencia: p.referencia ?? null,
         fecha: p.fecha,
       }),
     ),
@@ -102,7 +104,10 @@ export class PrismaPedidoRepositorio implements PedidoRepositorio {
     return aDominio(creado);
   }
 
-  async guardar(pedido: Pedido, opciones: { reemplazarDetalles?: boolean; pagoNuevo?: Pago } = {}): Promise<Pedido> {
+  async guardar(
+    pedido: Pedido,
+    opciones: { reemplazarDetalles?: boolean; pagoNuevo?: Pago; pagoActualizado?: Pago } = {},
+  ): Promise<Pedido> {
     const id = pedido.idPedido as string;
     const actualizado = await this.prisma.$transaction(async (tx) => {
       if (opciones.reemplazarDetalles) {
@@ -111,7 +116,22 @@ export class PrismaPedidoRepositorio implements PedidoRepositorio {
       if (opciones.pagoNuevo) {
         const pago = opciones.pagoNuevo;
         await tx.pago.create({
-          data: { idPedido: id, tipo: pago.tipo, monto: pago.monto.toFixed(2), medio: pago.medio, fecha: pago.fecha },
+          data: {
+            idPedido: id,
+            tipo: pago.tipo,
+            monto: pago.monto.toFixed(2),
+            medio: pago.medio,
+            estado: pago.estado ?? 'VERIFICADO',
+            referencia: pago.referencia ?? null,
+            fecha: pago.fecha,
+          },
+        });
+      }
+      if (opciones.pagoActualizado) {
+        const pago = opciones.pagoActualizado;
+        await tx.pago.update({
+          where: { idPago: pago.idPago as string },
+          data: { estado: pago.estado ?? 'VERIFICADO' },
         });
       }
       await tx.pedido.update({
@@ -121,8 +141,12 @@ export class PrismaPedidoRepositorio implements PedidoRepositorio {
           ...(opciones.reemplazarDetalles ? { detalles: { create: detallesCreate(pedido.detalles) } } : {}),
         },
       });
-      if (opciones.pagoNuevo) {
-        const sumas = await tx.pago.groupBy({ by: ['tipo'], where: { idPedido: id }, _sum: { monto: true } });
+      if (opciones.pagoNuevo || opciones.pagoActualizado) {
+        const sumas = await tx.pago.groupBy({
+          by: ['tipo'],
+          where: { idPedido: id, estado: 'VERIFICADO' },
+          _sum: { monto: true },
+        });
         const suma = (tipo: string) => sumas.find((s) => s.tipo === tipo)?._sum.monto ?? new Prisma.Decimal(0);
         await tx.pedido.update({
           where: { idPedido: id },

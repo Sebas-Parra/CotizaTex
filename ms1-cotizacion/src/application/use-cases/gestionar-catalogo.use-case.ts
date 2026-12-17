@@ -86,6 +86,30 @@ export class GestionarCatalogo {
     return this.repo.actualizarEscala(id, datos);
   }
 
+  async eliminarPrenda(id: number): Promise<void> {
+    const p = await this.prenda(id);
+    if (p.estado) throw new ReglaNegocioError('Desactiva la prenda antes de eliminarla');
+    if (await this.repo.prendaEnUso(id)) {
+      throw new ConflictoEstadoError('No se puede eliminar una prenda usada en pedidos');
+    }
+    await this.repo.eliminarPrenda(id);
+  }
+
+  async eliminarZona(id: number): Promise<void> {
+    const z = await this.zona(id);
+    if (z.estado) throw new ReglaNegocioError('Desactiva la zona antes de eliminarla');
+    if (await this.repo.zonaEnUso(id)) {
+      throw new ConflictoEstadoError('No se puede eliminar una zona usada en pedidos');
+    }
+    await this.repo.eliminarZona(id);
+  }
+
+  async eliminarEscala(id: number): Promise<void> {
+    const e = await this.escala(id);
+    if (e.estado) throw new ReglaNegocioError('Desactiva la escala antes de eliminarla');
+    await this.repo.eliminarEscala(id);
+  }
+
   private async verificarSolapamiento(escala: DatosEscala, excluirId?: number): Promise<void> {
     const activas = await this.repo.listarEscalas(true);
     const choque = activas.find((e) => e.idEscala !== excluirId && escalasSeSolapan(e, escala));

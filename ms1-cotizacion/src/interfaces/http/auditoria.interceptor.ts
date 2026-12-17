@@ -32,9 +32,9 @@ export class AuditoriaInterceptor implements NestInterceptor {
             accion: meta.accion,
             recurso: meta.recurso,
             idUsuario: req.usuario?.id ?? null,
-            rol: (req.usuario?.roles.join(',') || 'ANONIMO').slice(0, 60),
+            rol: (req.usuario?.roles.join(',') || (meta.accion === 'TRANSFERENCIA_ENVIADA' ? 'QR_PUBLICO' : 'ANONIMO')).slice(0, 60),
             idRecurso: idRecurso(respuesta, req.params?.id),
-            detalle: resumir(req.body),
+            detalle: construirDetalle(meta.accion, req.body, respuesta, req.params),
           }),
         ).pipe(
           catchError(() => of(undefined)),
@@ -61,4 +61,75 @@ export function resumir(cuerpo: unknown): Record<string, unknown> | null {
   const texto = JSON.stringify(cuerpo);
   if (texto.length <= MAX_DETALLE) return cuerpo as Record<string, unknown>;
   return { recortado: true, contenido: texto.slice(0, MAX_DETALLE) };
+}
+
+function objeto(valor: unknown): Record<string, unknown> | null {
+  return valor && typeof valor === 'object' ? (valor as Record<string, unknown>) : null;
+}
+
+function construirDetalle(
+  accion: string,
+  cuerpo: unknown,
+  respuesta: unknown,
+  params?: Record<string, string>,
+): Record<string, unknown> | null {
+  const base = resumir(cuerpo);
+  const resp = objeto(respuesta);
+  if (!resp) return base;
+
+  if ((accion === 'PRENDA_CREADA' || accion === 'PRENDA_EDITADA') && typeof resp.nombrePrenda === 'string') {
+    return { nombrePrenda: resp.nombrePrenda, ...(base ?? {}) };
+  }
+  if ((accion === 'ZONA_CREADA' || accion === 'ZONA_EDITADA') && typeof resp.nombreZona === 'string') {
+    return { nombreZona: resp.nombreZona, ...(base ?? {}) };
+  }
+  if ((accion === 'ESCALA_CREADA' || accion === 'ESCALA_EDITADA') && resp.cantidadMinima !== undefined) {
+    return { rango: `${resp.cantidadMinima}–${resp.cantidadMaxima}`, ...(base ?? {}) };
+  }
+  if (accion === 'COTIZACION_ACEPTADA' || accion === 'COTIZACION_ENVIADA' || accion === 'COTIZACION_RECHAZADA') {
+    if (resp.total !== undefined) {
+      return {
+        total: resp.total,
+        ...(resp.anticipoMinimo !== undefined ? { anticipoMinimo: resp.anticipoMinimo } : {}),
+      };
+    }
+  }
+  if (accion === 'VENCIMIENTO_MANUAL') {
+    return {
+      revisados: typeof resp.revisados === 'number' ? resp.revisados : 0,
+      vencidos: Array.isArray(resp.vencidos) ? resp.vencidos.length : 0,
+    };
+  }
+  if ((accion === 'PAGO_VERIFICADO' || accion === 'PAGO_RECHAZADO') && Array.isArray(resp.pagos)) {
+    const idPago = params?.idPago;
+    const encontrado = resp.pagos.find((p) => objeto(p)?.idPago === idPago);
+    const pagoObj = objeto(encontrado);
+    if (pagoObj) {
+      return {
+        tipo: pagoObj.tipo,
+        medio: pagoObj.medio,
+        monto: pagoObj.monto,
+        ...(pagoObj.referencia ? { referencia: pagoObj.referencia } : {}),
+      };
+    }
+  }
+  if (accion === 'TRANSFERENCIA_ENVIADA') {
+    const pagoObj = objeto(resp.pago);
+    if (pagoObj) {
+      return {
+        tipo: pagoObj.tipo,
+        medio: pagoObj.medio ?? 'TRANSFERENCIA',
+        monto: pagoObj.monto,
+        ...(pagoObj.referencia ? { referencia: pagoObj.referencia } : {}),
+      };
+    }
+  }
+  if (accion === 'CUENTA_PAGO_EDITADA') {
+    return {
+      banco: resp.banco,
+      titular: resp.titular,
+      numeroCuenta: resp.numeroCuenta,
+    };
+  }
+  return base;
 }

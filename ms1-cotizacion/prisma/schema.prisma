@@ -97,16 +97,30 @@ model DetalleZona {
 }
 
 model Pago {
-  idPago   String   @id @default(uuid()) @map("id_pago") @db.Uuid
-  idPedido String   @map("id_pedido") @db.Uuid
-  tipo     String   @db.VarChar(10)
-  monto    Decimal  @db.Decimal(10, 2)
-  medio    String   @db.VarChar(15)
-  fecha    DateTime @default(now()) @db.Timestamptz(6)
-  pedido   Pedido   @relation(fields: [idPedido], references: [idPedido], onDelete: Cascade)
+  idPago     String   @id @default(uuid()) @map("id_pago") @db.Uuid
+  idPedido   String   @map("id_pedido") @db.Uuid
+  tipo       String   @db.VarChar(10)
+  monto      Decimal  @db.Decimal(10, 2)
+  medio      String   @db.VarChar(15)
+  estado     String   @default("VERIFICADO") @db.VarChar(15)
+  referencia String?  @db.VarChar(80)
+  fecha      DateTime @default(now()) @db.Timestamptz(6)
+  pedido     Pedido   @relation(fields: [idPedido], references: [idPedido], onDelete: Cascade)
 
   @@index([idPedido])
   @@map("pago")
+}
+
+model ConfiguracionPago {
+  id            Int      @id @default(1)
+  banco         String   @db.VarChar(80)
+  titular       String   @db.VarChar(120)
+  numeroCuenta  String   @map("numero_cuenta") @db.VarChar(50)
+  tipoCuenta    String   @map("tipo_cuenta") @db.VarChar(40)
+  urlBaseQr     String?  @map("url_base_qr") @db.VarChar(200)
+  actualizadoEn DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  @@map("configuracion_pago")
 }
 
 model Auditoria {

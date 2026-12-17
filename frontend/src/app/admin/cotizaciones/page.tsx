@@ -2,11 +2,15 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { BotonIcono } from '@/components/BotonIcono';
 import { DisenosPedido } from '@/components/DisenosPedido';
+import { Modal } from '@/components/Modal';
 import { ResumenPedido } from '@/components/ResumenPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, invalidarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
 interface ReporteResumen {
@@ -24,18 +28,23 @@ const inicioMesIso = () => `${hoyIso().slice(0, 8)}01`;
 
 export default function Cotizaciones() {
   const { notificar } = useToast();
-  const [todos, setTodos] = useState<Pedido[] | null>(null);
-  const [reporte, setReporte] = useState<ReporteResumen | null>(null);
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const [todos, setTodos] = useState<Pedido[] | null>(() => leerCache<Pedido[]>('cotizacion/pedidos'));
+  const [reporte, setReporte] = useState<ReporteResumen | null>(() =>
+    leerCache<ReporteResumen>(`reporte:${inicioMesIso()}:${hoyIso()}`),
+  );
+  const [abierto, setAbierto] = useState<Pedido | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
     try {
+      const claveRep = `reporte:${inicioMesIso()}:${hoyIso()}`;
       const [lista, rep] = await Promise.all([
         api<Pedido[]>('cotizacion/pedidos'),
         api<ReporteResumen>(`cotizacion/reportes/ventas?desde=${inicioMesIso()}&hasta=${hoyIso()}`),
       ]);
+      guardarCache('cotizacion/pedidos', lista);
+      guardarCache(claveRep, rep);
       setTodos(lista);
       setReporte(rep);
     } catch (err) {
@@ -43,13 +52,22 @@ export default function Cotizaciones() {
     }
   }, []);
   useEffect(() => void cargar(), [cargar]);
+  useAutoRefresco(() => {
+    void cargar();
+  }, 6000, true);
 
   async function enviar(p: Pedido) {
     setOcupado(p.idPedido);
     try {
       const actualizado = await api<Pedido>(`cotizacion/pedidos/${p.idPedido}/enviar`, { method: 'POST' });
-      setTodos((prev) => (prev ? prev.map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item)) : prev));
-      notificar(`Cotización #${codigo(p.idPedido)} enviada al cliente con el PDF adjunto.`, 'exito');
+      setTodos((prev) => {
+        if (!prev) return prev;
+        const siguiente = prev.map((item) => (item.idPedido === actualizado.idPedido ? actualizado : item));
+        guardarCache('cotizacion/pedidos', siguiente);
+        return siguiente;
+      });
+      invalidarCache('cotizacion/auditoria');
+      notificar(`Cotización #${codigo(p.idPedido)} enviada al cliente con la factura adjunta.`, 'exito');
     } catch (e) {
       notificar(mensajeError(e), 'error');
     } finally {
@@ -67,8 +85,9 @@ export default function Cotizaciones() {
     }
   }
 
-  const pendientes = todos?.filter((p) => p.estado === 'Por revisar') ?? null;
-  const enviadas = todos?.filter((p) => p.estado === 'Enviada' || p.estado === 'Aceptada') ?? [];
+  const aceptadas = todos?.filter((p) => p.estado === 'Aceptada') ?? null;
+  const pendientes = todos?.filter((p) => p.estado === 'Por revisar') ?? [];
+  const enviadas = todos?.filter((p) => p.estado === 'Enviada') ?? [];
 
   const inicioMes = inicioMesIso();
   const cotizacionesMes = todos?.filter((p) => p.estado !== 'Borrador' && p.fechaCreacion.slice(0, 10) >= inicioMes).length ?? 0;
@@ -79,7 +98,7 @@ export default function Cotizaciones() {
 
   return (
     <>
-      <Titulo titulo="Panel del emprendedor" subtitulo="Supervisa cotizaciones, conversión del mes y envíos al cliente.">
+      <Titulo titulo="Panel del emprendedor" subtitulo="Supervisa cotizaciones aceptadas, registra anticipos y controla envíos.">
         <button className="btn-secundario" onClick={vencer}>
           Revisar vencimientos
         </button>
@@ -90,7 +109,7 @@ export default function Cotizaciones() {
           <div className="tarjeta">
             <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">Cotizaciones del mes</dt>
             <dd className="mt-1.5 text-2xl font-extrabold tabular-nums">{cotizacionesMes}</dd>
-            <p className="mt-1 text-xs text-cafe-medio">{pendientes?.length ?? 0} pendientes de envío</p>
+            <p className="mt-1 text-xs text-cafe-medio">{aceptadas?.length ?? 0} aceptadas por aprobar</p>
           </div>
           <div className="tarjeta">
             <dt className="text-xs font-semibold uppercase tracking-wider text-cafe-medio">Tasa de conversión</dt>
@@ -113,61 +132,142 @@ export default function Cotizaciones() {
       <div className="space-y-4">
         {error && <Alerta>{error}</Alerta>}
 
-        <h2>Por revisar</h2>
-        {!pendientes && <Cargando />}
-        {pendientes?.length === 0 && <Vacio>No hay pedidos por revisar.</Vacio>}
-        {pendientes?.map((p) => (
-          <article key={p.idPedido} className="tarjeta">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="font-mono text-sm text-cafe-medio">#{codigo(p.idPedido)} · {fecha(p.fechaCreacion, true)}</p>
-                <p className="font-semibold">
-                  {p.cantidadTotal} × {p.detalles[0]?.nombrePrenda} {p.detalles[0]?.color} · {usd(p.total)}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <button className="btn-secundario" onClick={() => setAbierto(abierto === p.idPedido ? null : p.idPedido)} aria-expanded={abierto === p.idPedido}>
-                  {abierto === p.idPedido ? 'Ocultar' : 'Revisar'}
-                </button>
-                <button className="btn-primario" disabled={ocupado !== null} onClick={() => enviar(p)}>
-                  {ocupado === p.idPedido ? 'Enviando…' : 'Enviar cotización'}
-                </button>
-              </div>
-            </div>
-            {abierto === p.idPedido && (
-              <div className="mt-4 grid gap-6 border-t border-piedra/50 pt-4 lg:grid-cols-[1fr_300px]">
-                <ResumenPedido pedido={p} />
-                <DisenosPedido pedido={p} compacto />
-              </div>
-            )}
-          </article>
-        ))}
-
-        <h2 className="pt-4">Enviadas y aceptadas</h2>
-        {enviadas.length === 0 ? (
-          <Vacio>No hay cotizaciones en espera del cliente.</Vacio>
-        ) : (
+        <h2>Cotizaciones aceptadas (pendientes de anticipo)</h2>
+        {!aceptadas && <Cargando />}
+        {aceptadas?.length === 0 && <Vacio>No hay cotizaciones aceptadas pendientes de anticipo.</Vacio>}
+        {aceptadas && aceptadas.length > 0 && (
           <div className="tarjeta overflow-x-auto p-0 sm:p-0">
-            <table className="tabla min-w-[560px]">
+            <table className="tabla min-w-[760px]">
               <thead>
-                <tr><th>Pedido</th><th>Estado</th><th>Total</th><th>Anticipo pagado</th><th>Vence</th><th /></tr>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Creado</th>
+                  <th>Vence</th>
+                  <th>Prendas</th>
+                  <th className="text-right">Total</th>
+                  <th className="text-right">Anticipo</th>
+                  <th className="text-right">Acciones</th>
+                </tr>
               </thead>
               <tbody>
-                {enviadas.map((p) => (
-                  <tr key={p.idPedido}>
-                    <td className="font-mono">#{codigo(p.idPedido)}</td>
-                    <td><InsigniaEstado estado={p.estado} /></td>
-                    <td className="tabular-nums">{usd(p.total)}</td>
-                    <td className="tabular-nums">{usd(p.anticipoPagado)} / {usd(p.anticipoMinimo)}</td>
-                    <td>{fecha(p.fechaVencimiento)}</td>
-                    <td><Link className="font-semibold underline" href={`/admin/pedidos/${p.idPedido}`}>Gestionar</Link></td>
-                  </tr>
-                ))}
+                {aceptadas.map((p) => {
+                  const enVerificacion = p.montoEnVerificacion ?? 0;
+                  return (
+                    <tr key={p.idPedido}>
+                      <td className="font-mono font-semibold">#{codigo(p.idPedido)}</td>
+                      <td className="whitespace-nowrap">{fecha(p.fechaCreacion, true)}</td>
+                      <td className="whitespace-nowrap">{fecha(p.fechaVencimiento)}</td>
+                      <td>
+                        {p.cantidadTotal} × {p.detalles[0]?.nombrePrenda} {p.detalles[0]?.color}
+                      </td>
+                      <td className="text-right font-semibold tabular-nums">{usd(p.total)}</td>
+                      <td className="text-right tabular-nums">
+                        <span className="font-semibold">
+                          {usd(p.anticipoPagado)} / {usd(p.anticipoMinimo)}
+                        </span>
+                        {enVerificacion > 0 && (
+                          <span className="mt-0.5 block text-xs font-semibold text-amber-800">
+                            Por verificar: {usd(enVerificacion)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <BotonIcono etiqueta="Ver detalle y diseños" icono="ver" onClick={() => setAbierto(p)} />
+                          <a href={`/bff/cotizacion/pedidos/${p.idPedido}/pdf`} className="btn-secundario px-3 py-1.5 text-xs">
+                            Factura
+                          </a>
+                          <Link href={`/admin/pedidos/${p.idPedido}`} className="btn-primario px-3 py-1.5 text-xs">
+                            {enVerificacion > 0 ? 'Verificar pago' : 'Gestionar pago'}
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+
+        {pendientes.length > 0 && (
+          <>
+            <h2 className="pt-4">Por revisar</h2>
+            <div className="tarjeta overflow-x-auto p-0 sm:p-0">
+              <table className="tabla min-w-[680px]">
+                <thead>
+                  <tr>
+                    <th>Pedido</th>
+                    <th>Creado</th>
+                    <th>Prendas</th>
+                    <th className="text-right">Total</th>
+                    <th className="text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendientes.map((p) => (
+                    <tr key={p.idPedido}>
+                      <td className="font-mono font-semibold">#{codigo(p.idPedido)}</td>
+                      <td className="whitespace-nowrap">{fecha(p.fechaCreacion, true)}</td>
+                      <td>
+                        {p.cantidadTotal} × {p.detalles[0]?.nombrePrenda} {p.detalles[0]?.color}
+                      </td>
+                      <td className="text-right font-semibold tabular-nums">{usd(p.total)}</td>
+                      <td className="text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          <BotonIcono etiqueta="Ver detalle y diseños" icono="ver" onClick={() => setAbierto(p)} />
+                          <button className="btn-primario px-3 py-1.5 text-xs" disabled={ocupado !== null} onClick={() => enviar(p)}>
+                            {ocupado === p.idPedido ? 'Enviando…' : 'Enviar cotización'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+
+        {enviadas.length > 0 && (
+          <>
+            <h2 className="pt-4">Enviadas (en espera de respuesta)</h2>
+            <div className="tarjeta overflow-x-auto p-0 sm:p-0">
+              <table className="tabla min-w-[560px]">
+                <thead>
+                  <tr><th>Pedido</th><th>Estado</th><th>Total</th><th>Anticipo pagado</th><th>Vence</th><th /></tr>
+                </thead>
+                <tbody>
+                  {enviadas.map((p) => (
+                    <tr key={p.idPedido}>
+                      <td className="font-mono">#{codigo(p.idPedido)}</td>
+                      <td><InsigniaEstado estado={p.estado} /></td>
+                      <td className="tabular-nums">{usd(p.total)}</td>
+                      <td className="tabular-nums">{usd(p.anticipoPagado)} / {usd(p.anticipoMinimo)}</td>
+                      <td>{fecha(p.fechaVencimiento)}</td>
+                      <td><Link className="font-semibold underline" href={`/admin/pedidos/${p.idPedido}`}>Gestionar</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
+
+      <Modal
+        abierto={abierto !== null}
+        titulo={abierto ? `Detalle de cotización #${codigo(abierto.idPedido)}` : ''}
+        ancho="amplio"
+        onCerrar={() => setAbierto(null)}
+      >
+        {abierto && (
+          <div className="space-y-6">
+            <ResumenPedido pedido={abierto} />
+            <DisenosPedido pedido={abierto} compacto />
+          </div>
+        )}
+      </Modal>
     </>
   );
 }

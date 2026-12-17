@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
-import { api, fecha, mensajeError } from '@/lib/api';
+import { api, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 
 interface Evento {
   idAuditoria: number;
@@ -22,14 +24,21 @@ const ACCIONES: Record<string, string> = {
   COTIZACION_RECHAZADA: 'Cotización rechazada',
   COTIZACION_VENCIDA: 'Cotización vencida',
   PAGO_REGISTRADO: 'Pago registrado',
+  TRANSFERENCIA_ENVIADA: 'Transferencia QR enviada',
+  PAGO_VERIFICADO: 'Transferencia verificada',
+  PAGO_RECHAZADO: 'Transferencia rechazada',
   ESTADO_PEDIDO: 'Cambio de estado',
   VENCIMIENTO_MANUAL: 'Vencimiento manual',
   PRENDA_CREADA: 'Prenda creada',
   PRENDA_EDITADA: 'Prenda editada',
+  PRENDA_ELIMINADA: 'Prenda eliminada',
   ZONA_CREADA: 'Zona creada',
   ZONA_EDITADA: 'Zona editada',
+  ZONA_ELIMINADA: 'Zona eliminada',
   ESCALA_CREADA: 'Escala creada',
   ESCALA_EDITADA: 'Escala editada',
+  ESCALA_ELIMINADA: 'Escala eliminada',
+  CUENTA_PAGO_EDITADA: 'Cuenta de cobro editada',
 };
 
 const ROLES_ETIQUETA: Record<string, string> = {
@@ -37,6 +46,7 @@ const ROLES_ETIQUETA: Record<string, string> = {
   CLIENTE: 'Cliente',
   PRODUCCION: 'Producción',
   SISTEMA: 'Sistema',
+  QR_PUBLICO: 'Cliente (QR)',
 };
 
 const ELEMENTOS_ETIQUETA: Record<string, string> = {
@@ -44,22 +54,51 @@ const ELEMENTOS_ETIQUETA: Record<string, string> = {
   prenda: 'Prenda',
   zona: 'Zona',
   escala: 'Escala',
+  configuracion: 'Cuenta de pago',
 };
 
 const CLAVES_DETALLE: Record<string, string> = {
   estado: 'Estado',
   tipo: 'Tipo',
   monto: 'Monto',
+  total: 'Total',
+  anticipoMinimo: 'Anticipo mínimo',
   medio: 'Medio',
+  referencia: 'Referencia',
   nombrePrenda: 'Prenda',
   precioBase: 'Precio base',
   nombreZona: 'Zona',
   recargoPrecio: 'Recargo',
+  rango: 'Rango',
   cantidadMinima: 'Mínimo',
   cantidadMaxima: 'Máximo',
   porcentaje: 'Descuento',
-  revisados: 'Revisados',
+  revisados: 'Revisadas',
+  vencidos: 'Vencidas',
+  banco: 'Banco',
+  titular: 'Titular',
+  numeroCuenta: 'Cuenta',
 };
+
+const CLAVES_MONTO = new Set(['monto', 'total', 'anticipoMinimo', 'precioBase', 'recargoPrecio']);
+
+function formatearValor(clave: string, valor: unknown): string {
+  if (clave === 'estado' && typeof valor === 'boolean') return valor ? 'Activo' : 'Inactivo';
+  if (clave === 'tipo') {
+    if (valor === 'ANTICIPO') return 'Anticipo';
+    if (valor === 'SALDO') return 'Saldo';
+  }
+  if (clave === 'medio') {
+    if (valor === 'EFECTIVO') return 'Efectivo';
+    if (valor === 'TRANSFERENCIA') return 'Transferencia';
+  }
+  if (CLAVES_MONTO.has(clave)) {
+    const num = Number(valor);
+    if (Number.isFinite(num)) return usd(num);
+  }
+  if (clave === 'porcentaje') return `${valor} %`;
+  return String(valor);
+}
 
 function formatearRol(rol: string): string {
   return rol
@@ -72,25 +111,47 @@ function resumen(d: Record<string, unknown> | null): string {
   if (!d) return '—';
   const partes = Object.entries(d)
     .filter(([, v]) => v !== null && v !== undefined && typeof v !== 'object')
-    .map(([k, v]) => `${CLAVES_DETALLE[k] ?? k}: ${k === 'porcentaje' ? `${v} %` : String(v)}`);
+    .map(([k, v]) => `${CLAVES_DETALLE[k] ?? k}: ${formatearValor(k, v)}`);
   return partes.length > 0 ? partes.join(' · ') : '—';
 }
 
+const rutaAuditoria = (accion: string) =>
+  `cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`;
+
 export default function Bitacora() {
-  const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [accion, setAccion] = useState('');
+  const [eventos, setEventos] = useState<Evento[] | null>(() => leerCache<Evento[]>(rutaAuditoria('')));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const ctrl = new AbortController();
+    const ruta = rutaAuditoria(accion);
+    const enCache = leerCache<Evento[]>(ruta);
+    if (enCache) setEventos(enCache);
+    else setEventos(null);
     setError(null);
-    api<Evento[]>(`cotizacion/auditoria?limite=100${accion ? `&accion=${accion}` : ''}`, { signal: ctrl.signal })
-      .then(setEventos)
+    api<Evento[]>(ruta, { signal: ctrl.signal })
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setEventos(datos);
+      })
       .catch((e) => {
         if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
       });
     return () => ctrl.abort();
   }, [accion]);
+
+  const recargarSilencioso = useCallback(() => {
+    const ruta = rutaAuditoria(accion);
+    void api<Evento[]>(ruta)
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setEventos(datos);
+      })
+      .catch(() => undefined);
+  }, [accion]);
+
+  useAutoRefresco(recargarSilencioso, 5000, true);
 
   return (
     <>

@@ -213,4 +213,77 @@ describe('Agregado Pedido', () => {
     expect(copia.fechaCreacion).toEqual(FECHA_BASE);
     expect(copia.detalles).toHaveLength(2);
   });
+
+  describe('Transferencias QR pendientes y verificación', () => {
+    it('una transferencia PENDIENTE no aprueba hasta ser verificada y bloquea nuevas si cubre el anticipo mínimo', () => {
+      const p = pedidoAceptado();
+      const pago = p.registrarPago('ANTICIPO', dinero('109.25'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+        estado: 'PENDIENTE',
+        referencia: 'DEUNA-001',
+      });
+      pago.idPago = 'pago-1';
+      expect(p.estado).toBe(E.ACEPTADA);
+      expect(p.anticipoPagado.toFixed(2)).toBe('0.00');
+      expect(p.anticipoPendienteVerificacion.toFixed(2)).toBe('109.25');
+      expect(() =>
+        p.registrarPago('ANTICIPO', dinero('10'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+          estado: 'PENDIENTE',
+          referencia: 'DEUNA-002',
+        }),
+      ).toThrow(ReglaNegocioError);
+
+      p.verificarPago('pago-1', diasDespues(FECHA_BASE, 2));
+      expect(p.estado).toBe(E.APROBADO);
+      expect(p.anticipoPagado.toFixed(2)).toBe('109.25');
+      expect(p.anticipoPendienteVerificacion.toFixed(2)).toBe('0.00');
+    });
+
+    it('rechazar una transferencia pendiente libera el monto para volver a transferir', () => {
+      const p = pedidoAceptado();
+      const pago = p.registrarPago('ANTICIPO', dinero('109.25'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+        estado: 'PENDIENTE',
+        referencia: 'DEUNA-ERR',
+      });
+      pago.idPago = 'pago-2';
+      p.rechazarPago('pago-2');
+      expect(p.estado).toBe(E.ACEPTADA);
+      expect(p.anticipoPendienteVerificacion.toFixed(2)).toBe('0.00');
+      expect(() =>
+        p.registrarPago('ANTICIPO', dinero('109.25'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+          estado: 'PENDIENTE',
+          referencia: 'DEUNA-OK',
+        }),
+      ).not.toThrow();
+    });
+
+    it('impide registrar saldo pendiente si las transferencias pendientes ya cubren lo debido', () => {
+      const p = pedidoAprobado();
+      p.registrarPago('SALDO', dinero('109.25'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 2), {
+        estado: 'PENDIENTE',
+        referencia: 'DEUNA-SALDO',
+      });
+      expect(() =>
+        p.registrarPago('SALDO', dinero('1'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 2), {
+          estado: 'PENDIENTE',
+        }),
+      ).toThrow(ReglaNegocioError);
+    });
+
+    it('impide transferir más del faltante exacto para completar el anticipo mínimo', () => {
+      const p = pedidoAceptado();
+      p.registrarPago('ANTICIPO', dinero('15.00'), 'EFECTIVO', diasDespues(FECHA_BASE, 1));
+      expect(() =>
+        p.registrarPago('ANTICIPO', dinero('94.26'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+          estado: 'PENDIENTE',
+          referencia: 'DEUNA-EXCESO',
+        }),
+      ).toThrow(ReglaNegocioError);
+      expect(() =>
+        p.registrarPago('ANTICIPO', dinero('94.25'), 'TRANSFERENCIA', diasDespues(FECHA_BASE, 1), {
+          estado: 'PENDIENTE',
+          referencia: 'DEUNA-EXACTO',
+        }),
+      ).not.toThrow();
+    });
+  });
 });

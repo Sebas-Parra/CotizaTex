@@ -92,28 +92,30 @@ def quitar_fondo(datos: bytes, tolerancia: int = 38) -> bytes:
 
     visitado = bytearray(mw * mh)
     cola: deque[tuple[int, int, tuple[int, int, int]]] = deque()
+    borde: list[tuple[int, int]] = (
+        [(x, 0) for x in range(mw)]
+        + [(mw - 1, y) for y in range(1, mh)]
+        + [(x, mh - 1) for x in range(mw - 2, -1, -1)]
+        + [(0, y) for y in range(mh - 2, 0, -1)]
+    )
 
-    def agregar_borde(bx: int, by: int) -> None:
+    paso_max = max(18, tolerancia // 2)
+    rango_seed = max(72, tolerancia * 2)
+
+    for i, (bx, by) in enumerate(borde):
         idx = by * mw + bx
         if visitado[idx]:
-            return
+            continue
         r, g, b, a = px[bx, by]
         if a < 10:
             visitado[idx] = 1
             cola.append((bx, by, (r, g, b)))
-            return
-        visitado[idx] = 1
-        cola.append((bx, by, (r, g, b)))
-
-    for x in range(mw):
-        agregar_borde(x, 0)
-        agregar_borde(x, mh - 1)
-    for y in range(1, mh - 1):
-        agregar_borde(0, y)
-        agregar_borde(mw - 1, y)
-
-    paso_max = max(18, tolerancia // 2)
-    rango_seed = max(72, tolerancia * 2)
+            continue
+        nx, ny = borde[(i + 1) % len(borde)]
+        nr, ng, nb, na = px[nx, ny]
+        if na >= 10 and max(abs(r - nr), abs(g - ng), abs(b - nb)) <= paso_max:
+            visitado[idx] = 1
+            cola.append((bx, by, (r, g, b)))
 
     while cola:
         cx, cy, seed = cola.popleft()
@@ -132,8 +134,8 @@ def quitar_fondo(datos: bytes, tolerancia: int = 38) -> bytes:
                 visitado[nidx] = 1
                 cola.append((nx, ny, seed))
 
-    removidos = sum(visitado)
-    if removidos / (mw * mh) < 0.02:
+    ratio = sum(visitado) / (mw * mh)
+    if ratio < 0.02 or ratio > 0.96:
         raise ErrorImagen(
             "No se pudo separar automáticamente el fondo de esta imagen; prueba con una imagen de fondo más limpio o PNG transparente.",
             422,

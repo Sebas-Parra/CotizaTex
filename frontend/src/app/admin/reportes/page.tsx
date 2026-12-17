@@ -4,6 +4,8 @@ import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, fechaCorta, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 
 interface Reporte {
   cantidadPedidos: number;
@@ -18,35 +20,56 @@ interface Reporte {
 const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
 const inicioMes = () => `${hoy().slice(0, 8)}01`;
 
+const claveReporte = (r: { desde: string; hasta: string }) => `reporte:${r.desde}:${r.hasta}`;
+
 export default function Reportes() {
   const { notificar } = useToast();
   const [rangoInicial] = useState(() => ({ desde: inicioMes(), hasta: hoy() }));
   const [rango, setRango] = useState(rangoInicial);
-  const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [reporte, setReporte] = useState<Reporte | null>(() => leerCache<Reporte>(claveReporte(rangoInicial)));
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
   const consultar = useCallback(
     async (r: { desde: string; hasta: string }) => {
-      setCargando(true);
+      const enCache = leerCache<Reporte>(claveReporte(r));
+      if (enCache) setReporte(enCache);
+      else setCargando(true);
       setErrorCarga(null);
       try {
-        setReporte(await api<Reporte>(`cotizacion/reportes/ventas?desde=${r.desde}&hasta=${r.hasta}`));
+        const datos = await api<Reporte>(`cotizacion/reportes/ventas?desde=${r.desde}&hasta=${r.hasta}`);
+        guardarCache(claveReporte(r), datos);
+        setReporte(datos);
       } catch (e) {
         const msg = mensajeError(e);
-        if (reporte) notificar(msg, 'error');
+        if (enCache) notificar(msg, 'error');
         else setErrorCarga(msg);
       } finally {
         setCargando(false);
       }
     },
-    [notificar, reporte],
+    [notificar],
   );
+
   useEffect(() => {
     void api<Reporte>(`cotizacion/reportes/ventas?desde=${rangoInicial.desde}&hasta=${rangoInicial.hasta}`)
-      .then(setReporte)
+      .then((datos) => {
+        guardarCache(claveReporte(rangoInicial), datos);
+        setReporte(datos);
+      })
       .catch((e) => setErrorCarga(mensajeError(e)));
   }, [rangoInicial]);
+
+  const recargarSilencioso = useCallback(() => {
+    void api<Reporte>(`cotizacion/reportes/ventas?desde=${rango.desde}&hasta=${rango.hasta}`)
+      .then((datos) => {
+        guardarCache(claveReporte(rango), datos);
+        setReporte(datos);
+      })
+      .catch(() => undefined);
+  }, [rango]);
+
+  useAutoRefresco(recargarSilencioso, 10000, !cargando);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

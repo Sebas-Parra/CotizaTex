@@ -33,13 +33,13 @@ def test_menos_de_150_ppp_se_rechaza_con_422(cliente_http, ms1) -> None:
     pedido = ms1.crear_pedido()
     r = subir(cliente_http, pedido, imagen(500, 500), ancho_cm=10)
     assert r.status_code == 422
-    assert "Resolución insuficiente" in r.json()["mensaje"]
+    assert "baja nitidez" in r.json()["mensaje"]
 
 def test_entre_150_y_299_acepta_con_advertencia(cliente_http, ms1) -> None:
     pedido = ms1.crear_pedido()
     r = subir(cliente_http, pedido, imagen(1000, 800), ancho_cm=10)
     assert r.status_code == 201
-    assert r.json()["calidad"] == "ADVERTENCIA" and "300 ppp" in r.json()["advertencia"]
+    assert r.json()["calidad"] == "ADVERTENCIA" and "Nitidez aceptable" in r.json()["advertencia"]
 
 def test_archivo_que_no_es_imagen_aunque_diga_png(cliente_http, ms1) -> None:
     pedido = ms1.crear_pedido()
@@ -73,8 +73,11 @@ def test_quitar_fondo_uniforme(cliente_http, ms1) -> None:
 
 def test_quitar_fondo_no_uniforme_422(cliente_http, ms1) -> None:
     pedido = ms1.crear_pedido()
-    img = Image.new("RGB", (1200, 1200), (255, 255, 255))
-    img.putpixel((1199, 1199), (0, 0, 0))
+    img = Image.new("RGB", (1200, 1200))
+    px = img.load()
+    for y in range(1200):
+        for x in range(1200):
+            px[x, y] = (255, 255, 255) if ((x // 4 + y // 4) % 2 == 0) else (0, 0, 0)
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     d = subir(cliente_http, pedido, buf.getvalue()).json()

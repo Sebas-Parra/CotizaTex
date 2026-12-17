@@ -1,7 +1,12 @@
 'use client';
 
+import { invalidarCache } from '@/lib/cache';
+import { invalidarCuentaPago } from '@/lib/cuenta-cache';
+
 export function CerrarSesion({ oscuro = false }: { oscuro?: boolean }) {
   async function salir() {
+    invalidarCache();
+    invalidarCuentaPago();
     await fetch('/bff/sesion', { method: 'DELETE' });
     window.location.href = '/';
   }

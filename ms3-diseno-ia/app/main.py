@@ -1,9 +1,11 @@
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 
 from app.db import Base, engine
 from app.esquemas import API
@@ -13,6 +15,24 @@ from app.routers import disenos, galeria, ia
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
 
+
+def _asegurar_esquema() -> None:
+    insp = inspect(engine)
+    if not insp.has_table("imagen_pedido"):
+        Base.metadata.create_all(bind=engine, tables=[ImagenPedido.__table__])
+    if insp.has_table("diseno_prenda"):
+        columnas = {c["name"] for c in insp.get_columns("diseno_prenda")}
+        if "rotacion_grados" not in columnas:
+            with engine.begin() as con:
+                con.execute(text("ALTER TABLE diseno_prenda ADD COLUMN rotacion_grados INTEGER NOT NULL DEFAULT 0"))
+
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    _asegurar_esquema()
+    yield
+
+
 app = FastAPI(
     title="CotizaTex · MS3 Diseño e IA",
     version="1.0.0",
@@ -20,6 +40,7 @@ app = FastAPI(
     docs_url=f"{API}/docs",
     openapi_url=f"{API}/openapi.json",
     redoc_url=None,
+    lifespan=_lifespan,
 )
 
 @app.exception_handler(HTTPException)
@@ -47,10 +68,6 @@ def health() -> JSONResponse:
     except Exception as e:
         log.warning("Error de conectividad en health check: %r", e)
         return JSONResponse({"status": "error", "servicio": "ms3-diseno-ia", "db": "caida"}, status_code=503)
-
-Base.metadata.create_all(bind=engine, tables=[ImagenPedido.__table__])
-with engine.begin() as con:
-    con.execute(text("ALTER TABLE diseno_prenda ADD COLUMN IF NOT EXISTS rotacion_grados INTEGER NOT NULL DEFAULT 0"))
 
 api.include_router(disenos.router)
 api.include_router(galeria.router)
