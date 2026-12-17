@@ -1,10 +1,8 @@
 package ec.edu.espe.cotizatex.auth.web;
 
-import ec.edu.espe.cotizatex.auth.config.CotizatexProperties;
-import ec.edu.espe.cotizatex.auth.domain.Rol;
 import ec.edu.espe.cotizatex.auth.domain.Usuario;
+import ec.edu.espe.cotizatex.auth.security.AutorizadorInterno;
 import ec.edu.espe.cotizatex.auth.security.RsaKeyProvider;
-import ec.edu.espe.cotizatex.auth.service.ApiException;
 import ec.edu.espe.cotizatex.auth.service.AuthService;
 import ec.edu.espe.cotizatex.auth.web.dto.Dtos.*;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,8 +13,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.MessageDigest;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,12 +21,12 @@ import java.util.UUID;
 public class AuthController {
     private final AuthService authService;
     private final RsaKeyProvider keys;
-    private final CotizatexProperties props;
+    private final AutorizadorInterno autorizadorInterno;
 
-    public AuthController(AuthService authService, RsaKeyProvider keys, CotizatexProperties props) {
+    public AuthController(AuthService authService, RsaKeyProvider keys, AutorizadorInterno autorizadorInterno) {
         this.authService = authService;
         this.keys = keys;
-        this.props = props;
+        this.autorizadorInterno = autorizadorInterno;
     }
 
     @Operation(summary = "Registro de cliente (RF-12). Envía un correo de verificación válido 24 h")
@@ -77,18 +73,8 @@ public class AuthController {
     public ContactoResponse contacto(@PathVariable UUID id,
                                      @RequestHeader(value = "X-Internal-Key", required = false) String claveInterna,
                                      @AuthenticationPrincipal Jwt jwt) {
-        boolean esAdmin = jwt != null && jwt.getClaimAsStringList("roles") != null
-                && jwt.getClaimAsStringList("roles").contains(Rol.ADMIN);
-        if (!esAdmin && !claveValida(claveInterna)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Acceso denegado");
-        }
+        autorizadorInterno.verificarAdminOClaveInterna(jwt, claveInterna);
         Usuario u = authService.obtener(id);
         return new ContactoResponse(u.getIdUsuario(), u.getCorreo(), u.getPersona().getNombres(), u.getPersona().getApellidos());
-    }
-
-    private boolean claveValida(String recibida) {
-        if (recibida == null) return false;
-        return MessageDigest.isEqual(recibida.getBytes(StandardCharsets.UTF_8),
-                props.internalApiKey().getBytes(StandardCharsets.UTF_8));
     }
 }

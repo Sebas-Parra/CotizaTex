@@ -13,6 +13,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     boolean existsByCorreoIgnoreCase(String correo);
     boolean existsByNombreUsuarioIgnoreCase(String nombreUsuario);
 
-    @Query("select distinct u from Usuario u join u.roles ur where ur.rol.nombreRol = :rol order by u.correo")
+    @Query("select distinct u from Usuario u join fetch u.persona join fetch u.roles ur join fetch ur.rol where ur.rol.nombreRol = :rol order by u.correo")
     List<Usuario> findByRol(String rol);
 }

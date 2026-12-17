@@ -2,7 +2,6 @@ import { usd } from '@/lib/api';
 import type { Pedido } from '@/lib/tipos';
 import { Dato } from './ui';
 
-/** Detalle de líneas y totales calculados por MS1. */
 export function ResumenPedido({ pedido }: { pedido: Pedido }) {
   return (
     <div className="space-y-4">
@@ -35,11 +34,11 @@ export function ResumenPedido({ pedido }: { pedido: Pedido }) {
         </table>
       </div>
       <div className="ml-auto max-w-sm divide-y divide-piedra/40">
-        <Dato etiqueta={`Subtotal (${pedido.cantidadTotal} prendas)`} valor={usd(pedido.subtotal)} />
+        <Dato etiqueta="Subtotal" valor={usd(pedido.subtotal)} />
         <Dato etiqueta="Descuento" valor={`− ${usd(pedido.descuentoAplicado)}`} />
         <Dato etiqueta="IVA 15 %" valor={usd(pedido.iva)} />
         <Dato etiqueta="Total" valor={usd(pedido.total)} fuerte />
-        <Dato etiqueta="Anticipo mínimo (50 %)" valor={usd(pedido.anticipoMinimo)} />
+        <Dato etiqueta="Anticipo mínimo" valor={usd(pedido.anticipoMinimo)} />
         {(pedido.anticipoPagado > 0 || pedido.saldoPagado > 0) && (
           <>
             <Dato etiqueta="Anticipo pagado" valor={usd(pedido.anticipoPagado)} />

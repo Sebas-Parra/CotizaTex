@@ -1,9 +1,3 @@
-"""
-Atomicidad del límite de IA contra PostgreSQL real (servicio postgres-test del compose).
-Se ejecuta si existe TEST_PG_URL, p. ej.:
-TEST_PG_URL=postgresql+psycopg://test:test@localhost:5433/cotizatex_test pytest tests/test_cupo_postgres.py
-"""
-
 import os
 import threading
 import uuid
@@ -19,7 +13,6 @@ from app.servicios import cupo_ia
 URL = os.environ.get("TEST_PG_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_PG_URL no definido (requiere postgres-test)")
 
-
 @pytest.fixture(scope="module")
 def sesiones():
     engine = create_engine(URL or "", pool_size=20)
@@ -30,7 +23,6 @@ def sesiones():
     yield sessionmaker(bind=engine, expire_on_commit=False)
     CupoIAPedido.__table__.drop(engine)
 
-
 def test_40_hilos_simultaneos_solo_5_reservas_exitosas(sesiones) -> None:
     id_pedido = uuid.uuid4()
     barrera = threading.Barrier(40)
@@ -38,7 +30,7 @@ def test_40_hilos_simultaneos_solo_5_reservas_exitosas(sesiones) -> None:
 
     def intentar(_: int) -> None:
         with sesiones() as db:
-            barrera.wait()  # todos disparan el UPDATE al mismo tiempo
+            barrera.wait()
             try:
                 exitos.append(cupo_ia.reservar(db, id_pedido, 5))
             except (cupo_ia.CupoAgotado, cupo_ia.GeneracionEnCurso):
@@ -47,11 +39,9 @@ def test_40_hilos_simultaneos_solo_5_reservas_exitosas(sesiones) -> None:
     with ThreadPoolExecutor(max_workers=40) as ex:
         list(ex.map(intentar, range(40)))
 
-    # Una generación a la vez: solo una reserva gana mientras el pedido está bloqueado
     assert exitos == [1]
     with sesiones() as db:
         assert cupo_ia.usados(db, id_pedido) == 1
-
 
 def test_reservas_secuenciales_concurrentes_nunca_superan_5(sesiones) -> None:
     id_pedido = uuid.uuid4()

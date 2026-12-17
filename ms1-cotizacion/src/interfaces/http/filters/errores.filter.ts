@@ -11,7 +11,6 @@ const ESTADOS: Record<CodigoError, number> = {
   NO_DISPONIBLE: HttpStatus.SERVICE_UNAVAILABLE,
 };
 
-/** Traduce los errores de dominio y de Nest a un cuerpo uniforme { statusCode, mensaje, detalles? }. */
 @Catch()
 export class ErroresFilter implements ExceptionFilter {
   private readonly log = new Logger(ErroresFilter.name);

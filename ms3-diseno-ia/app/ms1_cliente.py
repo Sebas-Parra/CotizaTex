@@ -1,5 +1,3 @@
-"""Cliente HTTP hacia MS1: valida que el pedido exista y pertenezca al usuario del token."""
-
 from typing import Annotated, Any, Protocol
 
 import httpx
@@ -10,10 +8,8 @@ from app.seguridad import Usuario
 
 ESTADOS_EDITABLES = {"Borrador", "Por revisar"}
 
-
 class ClienteMS1(Protocol):
     def obtener_pedido(self, usuario: Usuario, id_pedido: str) -> dict[str, Any]: ...
-
 
 class ClienteMS1Http:
     def obtener_pedido(self, usuario: Usuario, id_pedido: str) -> dict[str, Any]:
@@ -32,16 +28,12 @@ class ClienteMS1Http:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Respuesta inesperada de MS1")
         return resp.json()
 
-
 def get_cliente_ms1() -> ClienteMS1:
     return ClienteMS1Http()
 
-
 ClienteMS1Dep = Annotated[ClienteMS1, Depends(get_cliente_ms1)]
 
-
 def pedido_propio_editable(ms1: ClienteMS1, usuario: Usuario, id_pedido: str) -> dict[str, Any]:
-    """El pedido debe ser del cliente y seguir en Borrador o Por revisar para cambiar su diseño."""
     pedido = ms1.obtener_pedido(usuario, id_pedido)
     if pedido.get("idCliente") != usuario.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "El pedido no te pertenece")
@@ -50,7 +42,6 @@ def pedido_propio_editable(ms1: ClienteMS1, usuario: Usuario, id_pedido: str) ->
             status.HTTP_409_CONFLICT, f"El diseño ya no puede modificarse: el pedido está «{pedido.get('estado')}»"
         )
     return pedido
-
 
 def validar_detalle(pedido: dict[str, Any], id_detalle: str, id_zona: int) -> None:
     detalle = next((d for d in pedido.get("detalles", []) if d.get("idDetalle") == id_detalle), None)

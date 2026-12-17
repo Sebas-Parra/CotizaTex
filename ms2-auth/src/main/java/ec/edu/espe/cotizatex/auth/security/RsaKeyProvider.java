@@ -22,10 +22,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
-/**
- * Carga el par de claves RSA desde el directorio configurado o lo genera la primera vez.
- * La clave privada nunca sale de MS2; la pública se publica como JWKS.
- */
 @Component
 public class RsaKeyProvider {
     private static final Logger log = LoggerFactory.getLogger(RsaKeyProvider.class);

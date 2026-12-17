@@ -17,10 +17,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** V-04: límites de uso por usuario (política de seguridad n.º 8). */
 class LimitadorIntentosTest {
 
-    /** Reloj que se puede adelantar a mano. */
     static class RelojManual extends Clock {
         Instant ahora = Instant.parse("2026-12-16T12:00:00Z");
         void avanzar(Duration d) { ahora = ahora.plus(d); }

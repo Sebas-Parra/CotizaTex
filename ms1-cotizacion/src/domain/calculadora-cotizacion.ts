@@ -2,16 +2,10 @@ import { Catalogo, EscalaDescuento, Prenda, ZonaImpresion } from './catalogo';
 import { CERO, Dinero, dinero, redondear, sumar } from './dinero';
 import { ReglaNegocioError, ValidacionError } from './errores';
 
-/** RN-04: IVA del 15 %. */
 export const TASA_IVA = dinero('0.15');
-/** RN-08: el anticipo mínimo es el 50 % del total. */
 export const PORCENTAJE_ANTICIPO = dinero('0.5');
 export const MAX_CANTIDAD_POR_LINEA = 10000;
 
-/**
- * RN-05: lo único que el cliente puede enviar. Cualquier precio o total
- * que venga en la petición no forma parte de este tipo y se descarta.
- */
 export interface LineaSolicitada {
   idPrenda: number;
   color: string;
@@ -52,12 +46,10 @@ export interface ResultadoCotizacion extends Totales {
   cantidadTotal: number;
 }
 
-/** RN-01: precio_unitario = precio_base + Σ recargo_precio de las zonas elegidas. */
 export function calcularPrecioUnitario(prenda: Prenda, zonas: ZonaImpresion[]): Dinero {
   return redondear(prenda.precioBase.plus(sumar(zonas.map((z) => z.recargoPrecio))));
 }
 
-/** RN-03: porcentaje de la escala activa cuyo rango contiene la cantidad total (0 si ninguna). */
 export function porcentajeDescuento(cantidadTotal: number, escalas: EscalaDescuento[]): Dinero {
   const escala = escalas.find(
     (e) => e.estado && cantidadTotal >= e.cantidadMinima && cantidadTotal <= e.cantidadMaxima,
@@ -65,7 +57,6 @@ export function porcentajeDescuento(cantidadTotal: number, escalas: EscalaDescue
   return escala ? escala.porcentaje : CERO;
 }
 
-/** RN-02 a RN-04 sobre un subtotal ya calculado. */
 export function calcularTotales(subtotal: Dinero, porcentaje: Dinero): Totales {
   const descuento = redondear(subtotal.times(porcentaje).dividedBy(100));
   const baseImponible = subtotal.minus(descuento);
@@ -86,7 +77,6 @@ export function calcularAnticipoMinimo(total: Dinero): Dinero {
   return redondear(total.times(PORCENTAJE_ANTICIPO));
 }
 
-/** RN-05: cantidades enteras ≥ 1; si no, error de validación (HTTP 400). */
 export function validarCantidad(cantidad: unknown): asserts cantidad is number {
   if (typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1) {
     throw new ValidacionError('La cantidad debe ser un número entero mayor o igual a 1');
@@ -116,10 +106,6 @@ function resolverZonas(ids: number[], catalogo: ZonaImpresion[]): ZonaImpresion[
   });
 }
 
-/**
- * Calcula la cotización completa en el servidor (RF-01).
- * El diseño (IA o subido) y su tamaño NO intervienen en el precio (RN-02).
- */
 export function calcularCotizacion(lineas: LineaSolicitada[], catalogo: Catalogo): ResultadoCotizacion {
   if (!Array.isArray(lineas) || lineas.length === 0) {
     throw new ValidacionError('El pedido debe tener al menos una línea');

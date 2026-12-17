@@ -1,5 +1,7 @@
 import {
   CatalogoRepositorio,
+  ConfiguracionPago,
+  ConfiguracionPagoRepositorio,
   DatosEscala,
   DatosPrenda,
   DatosZona,
@@ -11,13 +13,13 @@ import {
   UsuarioActual,
 } from '../../src/application/ports';
 import { Catalogo, EscalaDescuento, Prenda, ZonaImpresion } from '../../src/domain/catalogo';
-import { Pedido } from '../../src/domain/pedido';
+import { Pago, Pedido } from '../../src/domain/pedido';
 import { CLIENTE_ID, FECHA_BASE, catalogoSemilla } from './fabricas';
 
-/** Repositorio de pedidos en memoria (doble de prueba de la capa infrastructure). */
 export class PedidoRepositorioEnMemoria implements PedidoRepositorio {
   readonly datos = new Map<string, Pedido>();
   private secuencia = 0;
+  private secuenciaPago = 0;
 
   async crear(pedido: Pedido): Promise<Pedido> {
     const id = `00000000-0000-4000-8000-${String(++this.secuencia).padStart(12, '0')}`;
@@ -26,7 +28,15 @@ export class PedidoRepositorioEnMemoria implements PedidoRepositorio {
     return guardado;
   }
 
-  async guardar(pedido: Pedido): Promise<Pedido> {
+  async guardar(pedido: Pedido, opciones?: { pagoNuevo?: Pago }): Promise<Pedido> {
+    if (opciones?.pagoNuevo && !opciones.pagoNuevo.idPago) {
+      const idPago = `11111111-1111-4111-8111-${String(++this.secuenciaPago).padStart(12, '0')}`;
+      const props = pedido.toProps();
+      const pagos = props.pagos.map((p, idx) => (idx === props.pagos.length - 1 && !p.idPago ? { ...p, idPago } : p));
+      const guardado = Pedido.reconstruir({ ...props, pagos });
+      this.datos.set(guardado.idPedido as string, guardado);
+      return guardado;
+    }
     this.datos.set(pedido.idPedido as string, pedido);
     return pedido;
   }
@@ -42,6 +52,7 @@ export class PedidoRepositorioEnMemoria implements PedidoRepositorio {
         (!filtro.idCliente || p.idCliente === filtro.idCliente) &&
         (!filtro.estados?.length || filtro.estados.includes(p.estado)) &&
         (!filtro.desde || p.fechaCreacion >= filtro.desde) &&
+        (!filtro.hastaExclusivo || p.fechaCreacion < filtro.hastaExclusivo) &&
         (!filtro.hasta || p.fechaCreacion <= filtro.hasta),
     );
   }
@@ -99,11 +110,45 @@ export class CatalogoRepositorioEnMemoria implements CatalogoRepositorio {
     this.cat.escalas[i] = { ...this.cat.escalas[i], ...d };
     return this.cat.escalas[i];
   }
+  async prendaEnUso() {
+    return false;
+  }
+  async zonaEnUso() {
+    return false;
+  }
+  async eliminarPrenda(id: number) {
+    this.cat.prendas = this.cat.prendas.filter((p) => p.idPrenda !== id);
+  }
+  async eliminarZona(id: number) {
+    this.cat.zonas = this.cat.zonas.filter((z) => z.idZona !== id);
+  }
+  async eliminarEscala(id: number) {
+    this.cat.escalas = this.cat.escalas.filter((e) => e.idEscala !== id);
+  }
   async existeNombrePrenda(n: string, ex?: number) {
     return this.cat.prendas.some((p) => p.nombrePrenda.toLowerCase() === n.toLowerCase() && p.idPrenda !== ex);
   }
   async existeNombreZona(n: string, ex?: number) {
     return this.cat.zonas.some((z) => z.nombreZona.toLowerCase() === n.toLowerCase() && z.idZona !== ex);
+  }
+}
+
+export class ConfiguracionPagoRepositorioEnMemoria implements ConfiguracionPagoRepositorio {
+  private datos: ConfiguracionPago = {
+    banco: 'Deuna · Banco Pichincha',
+    titular: 'CotizaTex Ecuador',
+    numeroCuenta: '0999999999',
+    tipoCuenta: 'Cuenta Deuna / Ahorros',
+    urlBaseQr: null,
+  };
+
+  async obtener(): Promise<ConfiguracionPago> {
+    return { ...this.datos };
+  }
+
+  async guardar(datos: ConfiguracionPago): Promise<ConfiguracionPago> {
+    this.datos = { ...datos };
+    return { ...this.datos };
   }
 }
 

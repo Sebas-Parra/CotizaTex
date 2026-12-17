@@ -1,9 +1,5 @@
 package ec.edu.espe.cotizatex.auth.domain;
 
-/**
- * Validación de cédula ecuatoriana (10 dígitos, provincia 01-24 o 30,
- * tercer dígito menor a 6 y dígito verificador con el algoritmo módulo 10).
- */
 public final class CedulaEcuatoriana {
     private static final int[] COEFICIENTES = {2, 1, 2, 1, 2, 1, 2, 1, 2};
 

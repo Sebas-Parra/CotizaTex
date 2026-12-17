@@ -2,17 +2,24 @@ import { Module, Provider } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { TOKENS } from './application/ports';
+import { ConsultarAuditoria } from './application/use-cases/consultar-auditoria.use-case';
 import { ConsultarPedidos } from './application/use-cases/consultar-pedidos.use-case';
 import { ActualizarPedido, CalcularCotizacion, CrearPedido } from './application/use-cases/cotizar.use-cases';
 import {
   CambiarEstadoProduccion,
+  ConfirmarCotizacion,
+  ConsultarPagoQr,
   EnviarCotizacion,
   ObtenerPdfCotizacion,
+  RechazarPago,
   RegistrarPago,
+  RegistrarTransferenciaQr,
   ResponderCotizacion,
   SolicitarRevision,
+  VerificarPago,
 } from './application/use-cases/flujo-pedido.use-cases';
 import { GestionarCatalogo } from './application/use-cases/gestionar-catalogo.use-case';
+import { GestionarConfiguracionPago } from './application/use-cases/gestionar-configuracion-pago.use-case';
 import { GenerarReporteVentas } from './application/use-cases/reporte-ventas.use-case';
 import { VencerCotizaciones } from './application/use-cases/vencer-cotizaciones.use-case';
 import { JoseJwtVerificador, JWT_VERIFICADOR } from './infrastructure/auth/jwt-verificador';
@@ -22,6 +29,7 @@ import { HttpVerificadorDisenos } from './infrastructure/http/verificador-diseno
 import { PdfKitGenerador } from './infrastructure/pdf/pdfkit.generador';
 import { PrismaBitacora } from './infrastructure/prisma/prisma-bitacora';
 import { PrismaCatalogoRepositorio } from './infrastructure/prisma/prisma-catalogo.repositorio';
+import { PrismaConfiguracionPagoRepositorio } from './infrastructure/prisma/prisma-configuracion-pago.repositorio';
 import { PrismaPedidoRepositorio } from './infrastructure/prisma/prisma-pedido.repositorio';
 import { PrismaService } from './infrastructure/prisma/prisma.service';
 import { VencimientoJob } from './infrastructure/scheduler/vencimiento.job';
@@ -33,9 +41,15 @@ import { AuditoriaInterceptor } from './interfaces/http/auditoria.interceptor';
 import { ErroresFilter } from './interfaces/http/filters/errores.filter';
 import { AuthGuard } from './interfaces/http/guards/auth';
 
-const { PedidoRepositorio: PED, CatalogoRepositorio: CAT, Notificador: NOT, GeneradorPdf: PDF, Reloj: REL } = TOKENS;
+const {
+  PedidoRepositorio: PED,
+  CatalogoRepositorio: CAT,
+  Notificador: NOT,
+  GeneradorPdf: PDF,
+  Reloj: REL,
+  ConfiguracionPagoRepositorio: CFG_PAGO,
+} = TOKENS;
 
-/** Registra un caso de uso (clase sin dependencias de Nest) con sus puertos. */
 function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Provider {
   return {
     provide: clase,
@@ -60,6 +74,7 @@ function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Pr
     { provide: APP_FILTER, useClass: ErroresFilter },
     { provide: TOKENS.Bitacora, useClass: PrismaBitacora },
     { provide: TOKENS.VerificadorDisenos, useClass: HttpVerificadorDisenos },
+    { provide: CFG_PAGO, useClass: PrismaConfiguracionPagoRepositorio },
     { provide: APP_INTERCEPTOR, useClass: AuditoriaInterceptor },
 
     casoDeUso(CalcularCotizacion, [CAT]),
@@ -67,14 +82,21 @@ function casoDeUso<T>(clase: new (...args: never[]) => T, inject: unknown[]): Pr
     casoDeUso(ActualizarPedido, [CalcularCotizacion, PED]),
     casoDeUso(ConsultarPedidos, [PED]),
     casoDeUso(SolicitarRevision, [PED, TOKENS.VerificadorDisenos]),
+    casoDeUso(ConfirmarCotizacion, [PED, TOKENS.VerificadorDisenos, PDF, NOT, REL]),
     casoDeUso(EnviarCotizacion, [PED, PDF, NOT, REL]),
     casoDeUso(ResponderCotizacion, [PED, REL]),
     casoDeUso(RegistrarPago, [PED, REL]),
+    casoDeUso(VerificarPago, [PED, REL]),
+    casoDeUso(RechazarPago, [PED]),
+    casoDeUso(RegistrarTransferenciaQr, [PED, REL]),
+    casoDeUso(ConsultarPagoQr, [PED, CFG_PAGO, REL]),
     casoDeUso(CambiarEstadoProduccion, [PED, NOT]),
     casoDeUso(ObtenerPdfCotizacion, [PED, PDF]),
-    casoDeUso(VencerCotizaciones, [PED, NOT, REL]),
+    casoDeUso(VencerCotizaciones, [PED, NOT, REL, TOKENS.Bitacora]),
     casoDeUso(GenerarReporteVentas, [PED]),
     casoDeUso(GestionarCatalogo, [CAT]),
+    casoDeUso(GestionarConfiguracionPago, [CFG_PAGO]),
+    casoDeUso(ConsultarAuditoria, [TOKENS.Bitacora]),
     VencimientoJob,
   ],
 })

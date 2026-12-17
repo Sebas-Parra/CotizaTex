@@ -1,6 +1,5 @@
 import type { Config } from 'tailwindcss';
 
-/** Paleta café de CotizaTex. */
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {

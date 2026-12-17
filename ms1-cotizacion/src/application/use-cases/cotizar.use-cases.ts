@@ -3,7 +3,6 @@ import { Pedido } from '../../domain/pedido';
 import { CatalogoRepositorio, PedidoRepositorio, Reloj, UsuarioActual } from '../ports';
 import { cargarPedido, verificarDueno } from './comun';
 
-/** RF-01: calcula la cotización en el servidor con el catálogo activo, sin guardar. */
 export class CalcularCotizacion {
   constructor(private readonly catalogo: CatalogoRepositorio) {}
 
@@ -17,7 +16,6 @@ export class CalcularCotizacion {
   }
 }
 
-/** Crea el pedido en «Borrador» con precios recalculados (RN-05). */
 export class CrearPedido {
   constructor(
     private readonly calcular: CalcularCotizacion,
@@ -31,7 +29,6 @@ export class CrearPedido {
   }
 }
 
-/** El cliente edita su pedido mientras está en «Borrador». */
 export class ActualizarPedido {
   constructor(
     private readonly calcular: CalcularCotizacion,

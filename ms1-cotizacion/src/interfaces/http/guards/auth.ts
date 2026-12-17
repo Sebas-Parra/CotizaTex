@@ -16,9 +16,7 @@ import { JWT_VERIFICADOR, JwtVerificador } from '../../../infrastructure/auth/jw
 const ES_PUBLICO = 'esPublico';
 const ROLES_KEY = 'roles';
 
-/** Marca un endpoint como público (sin token). */
 export const Publico = () => SetMetadata(ES_PUBLICO, true);
-/** Restringe el endpoint a los roles indicados. */
 export const Roles = (...roles: Rol[]) => SetMetadata(ROLES_KEY, roles);
 
 type RequestConUsuario = Request & { usuario?: UsuarioActual };
@@ -27,7 +25,6 @@ export const Usuario = createParamDecorator((_: unknown, ctx: ExecutionContext):
   return ctx.switchToHttp().getRequest<RequestConUsuario>().usuario as UsuarioActual;
 });
 
-/** Guard global: valida el JWT (401) y luego el rol (403). */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(

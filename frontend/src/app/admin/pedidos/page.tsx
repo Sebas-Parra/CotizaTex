@@ -1,24 +1,51 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alerta, Cargando, InsigniaEstado, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import { guardarCache, leerCache } from '@/lib/cache';
+import { useAutoRefresco } from '@/lib/useAutoRefresco';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
-const ESTADOS: EstadoPedido[] = ['Borrador', 'Por revisar', 'Enviada', 'Aceptada', 'Rechazada', 'Vencida', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
+const ESTADOS: EstadoPedido[] = ['Por revisar', 'Enviada', 'Aceptada', 'Rechazada', 'Vencida', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
+
+const rutaPedidos = (f: string) => `cotizacion/pedidos${f ? `?estado=${encodeURIComponent(f)}` : ''}`;
 
 export default function PedidosAdmin() {
   const [filtro, setFiltro] = useState<string>('');
-  const [pedidos, setPedidos] = useState<Pedido[] | null>(null);
+  const [pedidos, setPedidos] = useState<Pedido[] | null>(() => leerCache<Pedido[]>(rutaPedidos('')));
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setPedidos(null);
-    api<Pedido[]>(`cotizacion/pedidos${filtro ? `?estado=${encodeURIComponent(filtro)}` : ''}`)
-      .then(setPedidos)
-      .catch((e) => setError(mensajeError(e)));
+  const cargarSilencioso = useCallback(() => {
+    const ruta = rutaPedidos(filtro);
+    api<Pedido[]>(ruta)
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setPedidos(datos);
+      })
+      .catch(() => undefined);
   }, [filtro]);
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    const ruta = rutaPedidos(filtro);
+    const enCache = leerCache<Pedido[]>(ruta);
+    if (enCache) setPedidos(enCache);
+    else setPedidos(null);
+    setError(null);
+    api<Pedido[]>(ruta, { signal: ctrl.signal })
+      .then((datos) => {
+        guardarCache(ruta, datos);
+        setPedidos(datos);
+      })
+      .catch((e) => {
+        if ((e as Error).name !== 'AbortError') setError(mensajeError(e));
+      });
+    return () => ctrl.abort();
+  }, [filtro]);
+
+  useAutoRefresco(cargarSilencioso, 6000, true);
 
   return (
     <>
@@ -33,7 +60,16 @@ export default function PedidosAdmin() {
       </Titulo>
       {error && <Alerta>{error}</Alerta>}
       {!pedidos && !error && <Cargando />}
-      {pedidos?.length === 0 && <Vacio>No hay pedidos con ese filtro.</Vacio>}
+      {pedidos?.length === 0 && (
+        <Vacio>
+          <p>No hay pedidos con ese filtro.</p>
+          {filtro && (
+            <button type="button" className="btn-secundario mt-3" onClick={() => setFiltro('')}>
+              Limpiar filtros
+            </button>
+          )}
+        </Vacio>
+      )}
       {pedidos && pedidos.length > 0 && (
         <div className="tarjeta overflow-x-auto p-0 sm:p-0">
           <table className="tabla min-w-[640px]">

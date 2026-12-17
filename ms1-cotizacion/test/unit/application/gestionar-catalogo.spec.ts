@@ -56,7 +56,6 @@ describe('GestionarCatalogo (RF-02)', () => {
     await expect(
       uc.crearEscala({ cantidadMinima: 50, cantidadMaxima: 100, porcentaje: dinero(8), estado: true }),
     ).rejects.toThrow(ReglaNegocioError);
-    // Una escala inactiva puede solaparse
     const inactiva = await uc.crearEscala({
       cantidadMinima: 50,
       cantidadMaxima: 100,
@@ -64,7 +63,6 @@ describe('GestionarCatalogo (RF-02)', () => {
       estado: false,
     });
     expect(inactiva.idEscala).toBe(3);
-    // Reducir la escala mayor y luego activar la nueva
     await uc.actualizarEscala(2, { cantidadMaxima: 49 });
     expect((await uc.actualizarEscala(3, { estado: true })).estado).toBe(true);
     await expect(uc.actualizarEscala(1, { cantidadMaxima: 25 })).rejects.toThrow(ReglaNegocioError);

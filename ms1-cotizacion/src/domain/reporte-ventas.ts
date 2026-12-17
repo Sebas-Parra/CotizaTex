@@ -2,7 +2,6 @@ import { CERO, Dinero, redondear } from './dinero';
 import { EstadoPedido, NombreEstado } from './estado-pedido';
 import { Pedido } from './pedido';
 
-/** Un pedido cuenta como venta cuando fue aprobado (anticipo ≥ 50 %) o avanzó en producción. */
 export const ESTADOS_VENTA: readonly NombreEstado[] = [
   EstadoPedido.APROBADO,
   EstadoPedido.EN_PRODUCCION,
@@ -17,7 +16,7 @@ export interface FilaPrenda {
 }
 
 export interface FilaPeriodo {
-  periodo: string; // AAAA-MM-DD
+  periodo: string;
   pedidos: number;
   total: Dinero;
 }
@@ -34,11 +33,17 @@ export interface ReporteVentas {
   porDia: FilaPeriodo[];
 }
 
+const formatoDiaEcuador = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Guayaquil',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function claveDia(fecha: Date): string {
-  return fecha.toISOString().slice(0, 10);
+  return formatoDiaEcuador.format(fecha);
 }
 
-/** RF-07: agrega los pedidos vendidos del periodo (por fecha de creación). */
 export function construirReporteVentas(pedidos: Pedido[], desde: Date, hasta: Date): ReporteVentas {
   const ventas = pedidos.filter((p) => ESTADOS_VENTA.includes(p.estado));
   const porPrenda = new Map<string, FilaPrenda>();

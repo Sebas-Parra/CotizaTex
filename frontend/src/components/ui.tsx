@@ -1,21 +1,37 @@
 import type { EstadoPedido } from '@/lib/tipos';
 
 const COLORES: Record<EstadoPedido, string> = {
-  Borrador: 'bg-crema text-cafe ring-piedra',
-  'Por revisar': 'bg-amber-50 text-amber-900 ring-amber-300',
-  Enviada: 'bg-sky-50 text-sky-900 ring-sky-300',
-  Aceptada: 'bg-indigo-50 text-indigo-900 ring-indigo-300',
-  Rechazada: 'bg-red-50 text-red-900 ring-red-300',
-  Vencida: 'bg-stone-100 text-stone-700 ring-stone-300',
-  Aprobado: 'bg-emerald-50 text-emerald-900 ring-emerald-300',
-  'En producción': 'bg-orange-50 text-orange-900 ring-orange-300',
-  Listo: 'bg-lime-50 text-lime-900 ring-lime-400',
+  Borrador: 'bg-arena text-cafe ring-cafe-medio/60',
+  'Por revisar': 'bg-amber-100 text-amber-950 ring-amber-400',
+  Enviada: 'bg-sky-100 text-sky-950 ring-sky-400',
+  Aceptada: 'bg-indigo-100 text-indigo-950 ring-indigo-400',
+  Rechazada: 'bg-red-100 text-red-950 ring-red-400',
+  Vencida: 'bg-stone-200 text-stone-800 ring-stone-400',
+  Aprobado: 'bg-emerald-100 text-emerald-950 ring-emerald-400',
+  'En producción': 'bg-orange-100 text-orange-950 ring-orange-400',
+  Listo: 'bg-lime-100 text-lime-950 ring-lime-500',
   Entregado: 'bg-cafe text-crema ring-cafe',
+};
+
+const PUNTOS: Record<EstadoPedido, string> = {
+  Borrador: 'bg-cafe',
+  'Por revisar': 'bg-amber-600',
+  Enviada: 'bg-sky-600',
+  Aceptada: 'bg-indigo-600',
+  Rechazada: 'bg-red-600',
+  Vencida: 'bg-stone-600',
+  Aprobado: 'bg-emerald-600',
+  'En producción': 'bg-orange-600',
+  Listo: 'bg-lime-600',
+  Entregado: 'bg-arena',
 };
 
 export function InsigniaEstado({ estado }: { estado: EstadoPedido }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${COLORES[estado]}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-sm ring-1 ${COLORES[estado]}`}
+    >
+      <span className={`h-2 w-2 rounded-full ${PUNTOS[estado]}`} aria-hidden />
       {estado}
     </span>
   );
@@ -30,7 +46,7 @@ export function Alerta({ tipo = 'error', children }: { tipo?: 'error' | 'exito' 
   }[tipo];
   return (
     <div role={tipo === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${estilos}`}>
-      {children}
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }
@@ -55,7 +71,7 @@ export function Titulo({ titulo, subtitulo, children }: { titulo: string; subtit
         <h1>{titulo}</h1>
         {subtitulo && <p className="mt-1 text-sm text-cafe-medio">{subtitulo}</p>}
       </div>
-      {children}
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
 }

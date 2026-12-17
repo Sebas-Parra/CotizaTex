@@ -1,4 +1,5 @@
 import { AccesoDenegadoError, NoEncontradoError } from '../../domain/errores';
+import { EstadoPedido } from '../../domain/estado-pedido';
 import { Pedido } from '../../domain/pedido';
 import { PedidoRepositorio, ROLES, UsuarioActual } from '../ports';
 
@@ -12,14 +13,15 @@ export async function cargarPedido(repo: PedidoRepositorio, idPedido: string): P
   return pedido;
 }
 
-/** El cliente solo accede a sus propios pedidos; administrador y producción, a todos. */
 export function verificarLectura(pedido: Pedido, usuario: UsuarioActual): void {
   if (!pedido.esDe(usuario.id) && !esPersonal(usuario)) {
     throw new AccesoDenegadoError('No tienes acceso a este pedido');
   }
+  if (pedido.estado === EstadoPedido.BORRADOR && !pedido.esDe(usuario.id)) {
+    throw new AccesoDenegadoError('No puedes acceder a un borrador de otro cliente');
+  }
 }
 
-/** Acciones que solo puede hacer el cliente dueño del pedido (editar, aceptar, rechazar...). */
 export function verificarDueno(pedido: Pedido, usuario: UsuarioActual): void {
   if (!pedido.esDe(usuario.id)) {
     throw new AccesoDenegadoError('Solo el cliente dueño del pedido puede realizar esta acción');

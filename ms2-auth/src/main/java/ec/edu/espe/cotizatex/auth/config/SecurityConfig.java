@@ -33,7 +33,6 @@ public class SecurityConfig {
                 .requestMatchers("/health", "/.well-known/jwks.json", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**", "/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/registro", "/login", "/reenviar-verificacion", "/activar-encargado").permitAll()
                 .requestMatchers(HttpMethod.GET, "/verificar").permitAll()
-                // /usuarios/{id}/contacto valida la clave interna o el rol ADMIN en el controlador
                 .requestMatchers(HttpMethod.GET, "/usuarios/*/contacto").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(jwtAuthConverter())));

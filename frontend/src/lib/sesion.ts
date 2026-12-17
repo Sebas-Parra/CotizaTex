@@ -2,15 +2,10 @@ import type { Rol, UsuarioSesion } from './tipos';
 
 export const COOKIE_TOKEN = 'ctx_token';
 
-/**
- * Lee los claims del JWT sin verificar la firma. Solo se usa para decidir menús y redirecciones;
- * cada microservicio vuelve a validar el token con la clave pública de MS2.
- */
 export function leerToken(token: string | undefined): UsuarioSesion | null {
   if (!token) return null;
   try {
     const [, payload] = token.split('.');
-    // atob devuelve bytes (Latin-1); TextDecoder los interpreta como UTF-8 para conservar tildes y eñes.
     const binario = atob(payload.replace(/-/g, '+').replace(/_/g, '/'));
     const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(binario, (c) => c.charCodeAt(0))));
     if (typeof json.exp !== 'number' || json.exp * 1000 < Date.now()) return null;

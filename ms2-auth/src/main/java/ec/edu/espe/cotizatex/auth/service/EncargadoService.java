@@ -3,6 +3,8 @@ package ec.edu.espe.cotizatex.auth.service;
 import ec.edu.espe.cotizatex.auth.domain.*;
 import ec.edu.espe.cotizatex.auth.repository.*;
 import ec.edu.espe.cotizatex.auth.web.dto.Dtos.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -13,6 +15,7 @@ import java.util.UUID;
 
 @Service
 public class EncargadoService {
+    private static final Logger log = LoggerFactory.getLogger(EncargadoService.class);
     private final AuthService auth;
     private final UsuarioRepository usuarios;
     private final PersonaRepository personas;
@@ -31,7 +34,6 @@ public class EncargadoService {
     @Transactional(readOnly = true)
     public List<Usuario> listar() { return usuarios.findByRol(Rol.PRODUCCION); }
 
-    /** Crea la cuenta inactiva y sin contraseña utilizable; se activa con el enlace del correo. */
     @Transactional
     public Usuario crear(EncargadoRequest req) {
         auth.validarNuevaPersona(req.cedulaIdentidad(), req.correo(), req.nombreUsuario());
@@ -45,6 +47,7 @@ public class EncargadoService {
         usuarios.save(usuario);
         String token = auth.crearToken(usuario.getIdUsuario(), TipoToken.ACTIVACION_ENCARGADO);
         correoService.enviarActivacionEncargado(usuario.getCorreo(), persona.getNombres(), token);
+        log.info("AUDIT ENCARGADO_CREADO id={}", usuario.getIdUsuario());
         return usuario;
     }
 
@@ -56,12 +59,14 @@ public class EncargadoService {
         usuario.verificarCorreo();
         usuario.activar();
         token.marcarUsado();
+        log.info("AUDIT ENCARGADO_ACTIVADO id={}", usuario.getIdUsuario());
     }
 
     @Transactional
     public Usuario desactivar(UUID id) {
         Usuario usuario = encargado(id);
         usuario.desactivar();
+        log.info("AUDIT ENCARGADO_DESACTIVADO id={}", usuario.getIdUsuario());
         return usuario;
     }
 
@@ -72,6 +77,7 @@ public class EncargadoService {
             throw new ApiException(HttpStatus.CONFLICT, "El encargado aún no ha activado su cuenta con el enlace del correo");
         }
         usuario.activar();
+        log.info("AUDIT ENCARGADO_REACTIVADO id={}", usuario.getIdUsuario());
         return usuario;
     }
 
@@ -81,8 +87,10 @@ public class EncargadoService {
         if (usuario.isCorreoVerificado()) {
             throw new ApiException(HttpStatus.CONFLICT, "La cuenta ya fue activada");
         }
+        auth.invalidarTokensPendientes(usuario.getIdUsuario(), TipoToken.ACTIVACION_ENCARGADO);
         String token = auth.crearToken(usuario.getIdUsuario(), TipoToken.ACTIVACION_ENCARGADO);
         correoService.enviarActivacionEncargado(usuario.getCorreo(), usuario.getPersona().getNombres(), token);
+        log.info("AUDIT ENCARGADO_ACTIVACION_REENVIADA id={}", usuario.getIdUsuario());
     }
 
     private Usuario encargado(UUID id) {

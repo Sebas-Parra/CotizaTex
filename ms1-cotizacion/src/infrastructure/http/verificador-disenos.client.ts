@@ -3,10 +3,6 @@ import { VerificadorDisenos } from '../../application/ports';
 import { ServicioNoDisponibleError } from '../../domain/errores';
 import { config } from '../config';
 
-/**
- * Pregunta a MS3 si el pedido tiene diseños. Se reenvía el JWT del usuario para que MS3 aplique sus propias
- * reglas de acceso (igual que MS3 hace con MS1). Todo diseño guardado en MS3 ya pasó la validación de ≥ 150 ppp.
- */
 @Injectable()
 export class HttpVerificadorDisenos implements VerificadorDisenos {
   private readonly log = new Logger(HttpVerificadorDisenos.name);

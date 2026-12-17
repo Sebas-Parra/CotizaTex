@@ -3,12 +3,11 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 export const PREFIJO = 'api/cotizacion';
 
-/** Configuración compartida por main.ts y las pruebas de integración. */
 export function configurarApp(app: INestApplication): void {
   app.setGlobalPrefix(PREFIJO);
   app.useGlobalPipes(
     new ValidationPipe({
-      whitelist: true, // RN-05: descarta precios/totales enviados por el cliente
+      whitelist: true,
       forbidNonWhitelisted: false,
       transform: true,
     }),

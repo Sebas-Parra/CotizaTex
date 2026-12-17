@@ -7,7 +7,6 @@ export interface Contacto {
   apellidos: string;
 }
 
-/** Obtiene el correo del cliente desde MS2 (HTTP con clave interna; MS1 no lee el esquema auth). */
 @Injectable()
 export class DirectorioUsuariosClient {
   private readonly log = new Logger(DirectorioUsuariosClient.name);

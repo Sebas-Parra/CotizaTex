@@ -14,7 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Siembra roles y usuarios de prueba de forma idempotente. */
 @Component
 public class DatosSemilla implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DatosSemilla.class);
@@ -41,7 +40,6 @@ public class DatosSemilla implements ApplicationRunner {
         rol(Rol.ADMIN, "Emprendedor: revisa cotizaciones, pagos y catálogo");
         rol(Rol.PRODUCCION, "Encargado de producción: actualiza estados del pedido");
 
-        // Cédulas de prueba válidas según el algoritmo módulo 10
         usuario("admin@cotizatex.local", "admin", "Administrador", "CotizaTex", "1710034065", Rol.ADMIN);
         usuario("produccion@cotizatex.local", "produccion", "Encargado", "Producción", "1713175071", Rol.PRODUCCION);
         usuario("cliente@cotizatex.local", "cliente", "Cliente", "Demo", "0102030400", Rol.CLIENTE);

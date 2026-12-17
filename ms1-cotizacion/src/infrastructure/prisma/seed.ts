@@ -1,4 +1,3 @@
-/* Datos semilla idempotentes del esquema cotizacion. Se ejecuta al arrancar el contenedor. */
 import { PrismaClient } from '@prisma/client';
 import { ESTADOS } from '../../domain/estado-pedido';
 
@@ -32,8 +31,8 @@ export async function sembrar(prisma: PrismaClient): Promise<void> {
   if ((await prisma.escalaDescuento.count()) === 0) {
     await prisma.escalaDescuento.createMany({
       data: [
-        { cantidadMinima: 1, cantidadMaxima: 19, porcentaje: '0' },
-        { cantidadMinima: 20, cantidadMaxima: 9999, porcentaje: '5' },
+        { cantidadMinima: 1, cantidadMaxima: 11, porcentaje: '0' },
+        { cantidadMinima: 12, cantidadMaxima: 9999, porcentaje: '5' },
       ],
     });
   }
