@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { Camiseta } from '@/components/Camiseta';
+import { PasosPedido } from '@/components/PasosPedido';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, codigo, mensajeError, urlBff } from '@/lib/api';
 import { anchoMaximoZonaCm, hexDeColor, vistaDeZona } from '@/lib/prenda';
@@ -15,6 +17,7 @@ interface Config {
 }
 
 export default function VistaPrevia({ params }: { params: { id: string } }) {
+  const { notificar } = useToast();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [disenos, setDisenos] = useState<Diseno[]>([]);
   const [seleccion, setSeleccion] = useState<string | null>(null);
@@ -61,9 +64,13 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
         json: { coordenada_x: actual.x, coordenada_y: actual.y, ancho_impresion_cm: actual.ancho },
       });
       setDisenos((ds) => ds.map((x) => (x.id_diseno === d.id_diseno ? d : x)));
-      setAviso(d.advertencia ?? 'Configuración guardada.');
+      const msg = d.advertencia ?? 'Configuración guardada.';
+      setAviso(msg);
+      notificar(msg, d.advertencia ? 'aviso' : 'exito');
     } catch (e) {
-      setError(mensajeError(e));
+      const msg = mensajeError(e);
+      setError(msg);
+      notificar(msg, 'error');
     } finally {
       setGuardando(false);
     }
@@ -71,7 +78,8 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
 
   return (
     <>
-      <Titulo titulo="Vista previa 2D" subtitulo={`Pedido #${codigo(pedido.idPedido)} · arrastra el diseño dentro del área punteada`}>
+      <PasosPedido pasoActual={3} idPedido={pedido.idPedido} />
+      <Titulo titulo="Vista previa 2D" subtitulo={`Pedido #${codigo(pedido.idPedido)} · arrastra o escala el diseño desde las esquinas`}>
         <Link href={`/cliente/pedidos/${pedido.idPedido}`} className="btn-secundario">Volver al pedido</Link>
       </Titulo>
 
@@ -81,33 +89,52 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
           <Link className="font-semibold underline" href={`/cliente/pedidos/${pedido.idPedido}/diseno`}>Crea tu diseño</Link>
         </Vacio>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-          <div className="tarjeta">
-            <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="Vista">
-              {disenos.map((d) => (
-                <button
-                  key={d.id_diseno}
-                  role="tab"
-                  aria-selected={seleccion === d.id_diseno}
-                  onClick={() => setSeleccion(d.id_diseno)}
-                  className={`btn ${seleccion === d.id_diseno ? 'bg-cafe text-crema' : 'border border-piedra bg-white'}`}
-                >
-                  {zonas.get(d.id_zona) ?? `Zona ${d.id_zona}`}
-                </button>
-              ))}
+        <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+          <div className="tarjeta space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Vista">
+                {disenos.map((d) => (
+                  <button
+                    key={d.id_diseno}
+                    role="tab"
+                    aria-selected={seleccion === d.id_diseno}
+                    onClick={() => setSeleccion(d.id_diseno)}
+                    className={`btn ${seleccion === d.id_diseno ? 'bg-cafe text-crema' : 'border border-piedra bg-white hover:bg-crema'}`}
+                  >
+                    {zonas.get(d.id_zona) ?? `Zona ${d.id_zona}`}
+                  </button>
+                ))}
+              </div>
+              {editable && diseno && actual && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button type="button" onClick={() => cambiar({ x: 50 })} className="rounded-lg border border-piedra/80 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-crema">
+                    Centrar horizontal
+                  </button>
+                  <button type="button" onClick={() => cambiar({ y: 50 })} className="rounded-lg border border-piedra/80 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-crema">
+                    Centrar vertical
+                  </button>
+                  <button type="button" onClick={() => cambiar({ x: 50, y: 40, ancho: 10 })} className="rounded-lg border border-piedra/80 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-crema">
+                    Restablecer
+                  </button>
+                </div>
+              )}
             </div>
-            <Camiseta
-              vista={vista}
-              color={hexDeColor(pedido.detalles[0].color)}
-              editable={editable}
-              diseno={
-                diseno && actual
-                  ? { src: urlBff(diseno.url), anchoCm: Math.min(actual.ancho, anchoMax), proporcion: diseno.alto_px / diseno.ancho_px, x: actual.x, y: actual.y }
-                  : null
-              }
-              onMover={(x, y) => cambiar({ x, y })}
-              className="mx-auto w-full max-w-md"
-            />
+            <div className="rounded-2xl border border-piedra/40 bg-crema/40 bg-[radial-gradient(#C9B5AC_1px,transparent_1px)] p-4 [background-size:16px_16px]">
+              <Camiseta
+                vista={vista}
+                color={hexDeColor(pedido.detalles[0].color)}
+                editable={editable}
+                anchoMaxCm={anchoMax}
+                diseno={
+                  diseno && actual
+                    ? { src: urlBff(diseno.url), anchoCm: Math.min(actual.ancho, anchoMax), proporcion: diseno.alto_px / diseno.ancho_px, x: actual.x, y: actual.y }
+                    : null
+                }
+                onMover={(x, y) => cambiar({ x, y })}
+                onEscalar={(ancho) => cambiar({ ancho })}
+                className="mx-auto w-full max-w-md"
+              />
+            </div>
           </div>
 
           <aside className="tarjeta space-y-4 lg:self-start">
@@ -131,9 +158,20 @@ export default function VistaPrevia({ params }: { params: { id: string } }) {
                     Máximo {anchoMax.toFixed(1)} cm para esta imagen y zona (mínimo 150 ppp). El tamaño no cambia el precio.
                   </p>
                 </div>
-                <p className={`text-sm font-semibold ${pppActual >= 300 ? 'text-emerald-800' : pppActual >= 150 ? 'text-amber-800' : 'text-red-800'}`}>
-                  {pppActual} ppp a este tamaño
-                </p>
+                <div className="flex items-center justify-between rounded-xl bg-crema/70 px-3 py-2">
+                  <span className="text-xs font-medium text-cafe-medio">Calidad de impresión</span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      pppActual >= 300
+                        ? 'bg-emerald-100 text-emerald-900'
+                        : pppActual >= 150
+                          ? 'bg-amber-100 text-amber-900'
+                          : 'bg-red-100 text-red-900'
+                    }`}
+                  >
+                    {pppActual} ppp · {pppActual >= 300 ? 'Óptima' : pppActual >= 150 ? 'Aceptable' : 'Baja'}
+                  </span>
+                </div>
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <label>
                     <span className="etiqueta">Posición horizontal</span>

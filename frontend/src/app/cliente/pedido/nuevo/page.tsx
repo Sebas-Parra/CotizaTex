@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { Camiseta } from '@/components/Camiseta';
+import { PasosPedido } from '@/components/PasosPedido';
 import { Alerta, Cargando, Dato, Titulo } from '@/components/ui';
 import { api, mensajeError, usd } from '@/lib/api';
 import { COLORES, hexDeColor, TALLAS } from '@/lib/prenda';
@@ -84,6 +85,7 @@ export default function ArmaTuPedido() {
 
   return (
     <>
+      <PasosPedido pasoActual={1} />
       <Titulo titulo="Arma tu pedido" subtitulo="Elige la prenda, el color, las tallas y dónde va el estampado." />
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-6">

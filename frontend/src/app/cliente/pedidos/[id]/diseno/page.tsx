@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Confirmacion } from '@/components/Confirmacion';
+import { PasosPedido } from '@/components/PasosPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, ApiError, codigo, mensajeError, urlBff } from '@/lib/api';
@@ -109,6 +110,7 @@ export default function CreaTuDiseno({ params }: { params: { id: string } }) {
 
   return (
     <>
+      <PasosPedido pasoActual={2} idPedido={pedido.idPedido} />
       <Titulo titulo="Crea tu diseño" subtitulo={`Pedido #${codigo(pedido.idPedido)} · ${detalle.nombrePrenda} ${detalle.color}`}>
         <Link href={`/cliente/pedidos/${pedido.idPedido}/vista-previa`} className="btn-primario">
           Ir a la vista previa

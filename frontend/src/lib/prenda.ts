@@ -10,13 +10,19 @@ export interface Area {
 }
 
 export const AREAS: Record<Vista, Area> = {
-  Frente: { x: 166, y: 120, w: 168, h: 224 },
-  Espalda: { x: 166, y: 110, w: 168, h: 224 },
-  Manga: { x: 22, y: 112, w: 62, h: 62 },
+  Frente: { x: 162, y: 122, w: 176, h: 230 },
+  Espalda: { x: 162, y: 108, w: 176, h: 230 },
+  Manga: { x: 158, y: 168, w: 154, h: 154 },
+};
+
+export const ANCHO_REAL_CM: Record<Vista, number> = {
+  Frente: 30,
+  Espalda: 30,
+  Manga: 11,
 };
 
 export function anchoMaximoZonaCm(vista: Vista): number {
-  return Math.min(30, Math.floor((AREAS[vista].w / UNIDADES_POR_CM) * 10) / 10);
+  return ANCHO_REAL_CM[vista];
 }
 
 export function vistaDeZona(nombreZona: string): Vista {
