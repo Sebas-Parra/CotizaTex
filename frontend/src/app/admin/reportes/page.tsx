@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo, Vacio } from '@/components/ui';
 import { api, fechaCorta, mensajeError, usd } from '@/lib/api';
 
@@ -18,26 +19,34 @@ const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Gu
 const inicioMes = () => `${hoy().slice(0, 8)}01`;
 
 export default function Reportes() {
+  const { notificar } = useToast();
   const [rangoInicial] = useState(() => ({ desde: inicioMes(), hasta: hoy() }));
   const [rango, setRango] = useState(rangoInicial);
   const [reporte, setReporte] = useState<Reporte | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
-  const consultar = useCallback(async (r: { desde: string; hasta: string }) => {
-    setCargando(true);
-    setError(null);
-    try {
-      setReporte(await api<Reporte>(`cotizacion/reportes/ventas?desde=${r.desde}&hasta=${r.hasta}`));
-    } catch (e) {
-      setError(mensajeError(e));
-    } finally {
-      setCargando(false);
-    }
-  }, []);
+  const consultar = useCallback(
+    async (r: { desde: string; hasta: string }) => {
+      setCargando(true);
+      setErrorCarga(null);
+      try {
+        setReporte(await api<Reporte>(`cotizacion/reportes/ventas?desde=${r.desde}&hasta=${r.hasta}`));
+      } catch (e) {
+        const msg = mensajeError(e);
+        if (reporte) notificar(msg, 'error');
+        else setErrorCarga(msg);
+      } finally {
+        setCargando(false);
+      }
+    },
+    [notificar, reporte],
+  );
   useEffect(() => {
-    void consultar(rangoInicial);
-  }, [consultar, rangoInicial]);
+    void api<Reporte>(`cotizacion/reportes/ventas?desde=${rangoInicial.desde}&hasta=${rangoInicial.hasta}`)
+      .then(setReporte)
+      .catch((e) => setErrorCarga(mensajeError(e)));
+  }, [rangoInicial]);
 
   function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -63,7 +72,7 @@ export default function Reportes() {
         <label><span className="etiqueta">Hasta</span><input type="date" name="hasta" value={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} required className="campo" /></label>
         <button className="btn-primario">Consultar</button>
       </form>
-      {error && <Alerta>{error}</Alerta>}
+      {errorCarga && !reporte && <Alerta>{errorCarga}</Alerta>}
       {cargando && <Cargando />}
       {reporte && !cargando && (
         <div className="space-y-6">

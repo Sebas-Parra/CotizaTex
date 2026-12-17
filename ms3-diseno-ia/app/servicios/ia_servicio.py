@@ -2,7 +2,7 @@ import logging
 import uuid
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import almacen
@@ -10,12 +10,13 @@ from app.config import Settings
 from app.esquemas import CupoOut, DisenoOut, GeneracionIn, GeneracionOut, UsarGeneracionIn, generacion_out
 from app.ia.proveedor import ErrorProveedorIA, ProveedorIA
 from app.imagenes import ErrorImagen, validar_imagen
-from app.models import GeneracionIA
+from app.models import GeneracionIA, ImagenPedido
 from app.ms1_cliente import ClienteMS1, pedido_propio_editable, validar_detalle
 from app.seguridad import Usuario
 from app.servicios import cupo_ia
 from app.servicios.disenos_servicio import a_salida, registrar_diseno
 from app.servicios.ejecucion import TiempoAgotado, con_timeout
+from app.servicios.galeria_servicio import MAX_IMAGENES_PEDIDO, _sincronizar_generaciones
 
 log = logging.getLogger(__name__)
 
@@ -34,6 +35,15 @@ def generar_imagen_servicio(
     entrada: GeneracionIn,
 ) -> GeneracionOut:
     pedido_propio_editable(ms1, usuario, str(entrada.id_pedido))
+    _sincronizar_generaciones(db, s, entrada.id_pedido)
+    total_galeria = (
+        db.scalar(select(func.count()).select_from(ImagenPedido).where(ImagenPedido.id_pedido == entrada.id_pedido)) or 0
+    )
+    if total_galeria >= MAX_IMAGENES_PEDIDO:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Ya alcanzaste el máximo de {MAX_IMAGENES_PEDIDO} imágenes guardadas en este pedido. Elimina una para generar otra.",
+        )
 
     try:
         cupo_ia.reservar(db, entrada.id_pedido, s.max_generaciones_por_pedido)
@@ -87,8 +97,20 @@ def generar_imagen_servicio(
         cupo_ia.devolver_diario(db, dia)
         raise
 
-    generacion.url_resultado = almacen.guardar(entrada.id_pedido, imagen, info.extension)
+    ruta = almacen.guardar(entrada.id_pedido, imagen, info.extension)
+    generacion.url_resultado = ruta
     generacion.estado_api = "COMPLETADA"
+    db.add(
+        ImagenPedido(
+            id_pedido=entrada.id_pedido,
+            origen="IA",
+            etiqueta=generacion.prompt_texto[:200],
+            url_archivo=ruta,
+            ancho_px=info.ancho_px,
+            alto_px=info.alto_px,
+            fondo_removido=False,
+        )
+    )
     db.commit()
     cupo_ia.liberar(db, entrada.id_pedido, devolver_intento=False)
     return generacion_out(generacion)
@@ -159,5 +181,6 @@ def usar_generacion_servicio(
         id_zona=entrada.id_zona,
         ancho_cm=entrada.ancho_impresion_cm,
         origen="IA",
+        permitir_baja=entrada.forzar,
     )
     return a_salida(diseno, s)

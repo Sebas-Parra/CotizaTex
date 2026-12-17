@@ -8,6 +8,12 @@ import { ResumenPedido } from '@/components/ResumenPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, InsigniaEstado, Titulo } from '@/components/ui';
 import { api, codigo, fecha, mensajeError, usd } from '@/lib/api';
+import {
+  etiquetaPasoBorrador,
+  leerPasoBorrador,
+  limpiarPasoBorrador,
+  type PasoBorrador,
+} from '@/lib/borrador-paso';
 import type { EstadoPedido, Pedido } from '@/lib/tipos';
 
 const LINEA: EstadoPedido[] = ['Borrador', 'Por revisar', 'Enviada', 'Aceptada', 'Aprobado', 'En producción', 'Listo', 'Entregado'];
@@ -18,6 +24,11 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [confirmarRechazo, setConfirmarRechazo] = useState(false);
+  const [ultimoPaso, setUltimoPaso] = useState<PasoBorrador>('diseno');
+
+  useEffect(() => {
+    setUltimoPaso(leerPasoBorrador(params.id));
+  }, [params.id]);
 
   const cargar = useCallback(() => {
     api<Pedido>(`cotizacion/pedidos/${params.id}`).then(setPedido).catch((e) => setError(mensajeError(e)));
@@ -28,6 +39,7 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
     setOcupado(true);
     try {
       setPedido(await api<Pedido>(`cotizacion/pedidos/${params.id}/${ruta}`, { method: 'POST' }));
+      if (ruta === 'solicitar-revision') limpiarPasoBorrador(params.id);
       notificar(exito, 'exito');
     } catch (e) {
       notificar(mensajeError(e), 'error');
@@ -44,6 +56,9 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
     <>
       <Titulo titulo={`Pedido #${codigo(pedido.idPedido)}`} subtitulo={`Creado el ${fecha(pedido.fechaCreacion, true)}`}>
         <InsigniaEstado estado={pedido.estado} />
+        <Link href="/cliente/pedidos" className="btn-secundario">
+          ← Volver a Mis pedidos
+        </Link>
       </Titulo>
 
       {paso >= 0 && (
@@ -60,12 +75,24 @@ export default function DetallePedido({ params }: { params: { id: string } }) {
 
         {pedido.estado === 'Borrador' && (
           <div className="tarjeta space-y-3">
-            <h2>Siguiente paso: tu diseño</h2>
-            <p className="text-sm text-cafe/80">Sube o genera tu diseño (es obligatorio), ajústalo en la vista previa y envía el pedido a revisión.</p>
+            <h2>Continúa configurando tu pedido</h2>
+            <p className="text-sm text-cafe/80">
+              Retoma exactamente donde te quedaste o envía tu pedido a revisión cuando ya esté listo.
+            </p>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/cliente/pedidos/${pedido.idPedido}/diseno`} className="btn-secundario">Crea tu diseño</Link>
-              <Link href={`/cliente/pedidos/${pedido.idPedido}/vista-previa`} className="btn-secundario">Vista previa 2D</Link>
-              <button className="btn-primario" disabled={ocupado} onClick={() => accion('solicitar-revision', 'Enviamos tu pedido a revisión. Te avisaremos por correo cuando la cotización esté lista.')}>
+              <Link href={`/cliente/pedidos/${pedido.idPedido}/${ultimoPaso}`} className="btn-primario">
+                Regresar a {etiquetaPasoBorrador(ultimoPaso)}
+              </Link>
+              <button
+                className="btn-secundario"
+                disabled={ocupado}
+                onClick={() =>
+                  accion(
+                    'solicitar-revision',
+                    'Enviamos tu pedido a revisión. Te avisaremos por correo cuando la cotización esté lista.',
+                  )
+                }
+              >
                 Enviar a revisión
               </button>
             </div>

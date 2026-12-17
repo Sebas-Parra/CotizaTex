@@ -5,9 +5,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.db import engine
+from app.db import Base, engine
 from app.esquemas import API
-from app.routers import disenos, ia
+from app.models import ImagenPedido
+from app.routers import disenos, galeria, ia
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger(__name__)
@@ -15,7 +16,7 @@ log = logging.getLogger(__name__)
 app = FastAPI(
     title="CotizaTex · MS3 Diseño e IA",
     version="1.0.0",
-    description="Carga y validación de diseños (ppp), quitar fondo, vista previa 2D y generación con IA (máx. 5 por pedido).",
+    description="Carga y validación de diseños, quitar fondo, vista previa 2D y generación con IA (máx. 5 por pedido).",
     docs_url=f"{API}/docs",
     openapi_url=f"{API}/openapi.json",
     redoc_url=None,
@@ -47,6 +48,11 @@ def health() -> JSONResponse:
         log.warning("Error de conectividad en health check: %r", e)
         return JSONResponse({"status": "error", "servicio": "ms3-diseno-ia", "db": "caida"}, status_code=503)
 
+Base.metadata.create_all(bind=engine, tables=[ImagenPedido.__table__])
+with engine.begin() as con:
+    con.execute(text("ALTER TABLE diseno_prenda ADD COLUMN IF NOT EXISTS rotacion_grados INTEGER NOT NULL DEFAULT 0"))
+
 api.include_router(disenos.router)
+api.include_router(galeria.router)
 api.include_router(ia.router)
 app.include_router(api)

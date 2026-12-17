@@ -1,8 +1,9 @@
 import io
+from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
 
-from PIL import Image, ImageDraw, UnidentifiedImageError
+from PIL import Image, ImageFilter, UnidentifiedImageError
 
 Image.MAX_IMAGE_PIXELS = 60_000_000
 
@@ -67,7 +68,7 @@ def ancho_maximo_cm(ancho_px: int, ppp_minimo: float = 150) -> float:
 def _distancia(a: tuple[int, ...], b: tuple[int, ...]) -> int:
     return max(abs(x - y) for x, y in zip(a[:3], b[:3], strict=True))
 
-def quitar_fondo(datos: bytes, tolerancia: int = 32) -> bytes:
+def quitar_fondo(datos: bytes, tolerancia: int = 38) -> bytes:
     try:
         from rembg import remove
 
@@ -79,17 +80,79 @@ def quitar_fondo(datos: bytes, tolerancia: int = 32) -> bytes:
         img = original.convert("RGBA")
     w, h = img.size
     esquinas = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
-    colores = [img.getpixel(p) for p in esquinas]
-    if all(c[3] == 0 for c in colores):
+    if all(img.getpixel(p)[3] == 0 for p in esquinas):
         raise ErrorImagen("La imagen ya tiene el fondo transparente", 409)
-    referencia = colores[0]
-    if any(_distancia(c, referencia) > tolerancia for c in colores):
+
+    max_lado = 360
+    escala = min(1.0, max_lado / max(w, h))
+    mw = max(1, round(w * escala))
+    mh = max(1, round(h * escala))
+    trabajo = img.resize((mw, mh), Image.Resampling.LANCZOS) if escala < 1.0 else img
+    px = trabajo.load()
+
+    visitado = bytearray(mw * mh)
+    cola: deque[tuple[int, int, tuple[int, int, int]]] = deque()
+
+    def agregar_borde(bx: int, by: int) -> None:
+        idx = by * mw + bx
+        if visitado[idx]:
+            return
+        r, g, b, a = px[bx, by]
+        if a < 10:
+            visitado[idx] = 1
+            cola.append((bx, by, (r, g, b)))
+            return
+        visitado[idx] = 1
+        cola.append((bx, by, (r, g, b)))
+
+    for x in range(mw):
+        agregar_borde(x, 0)
+        agregar_borde(x, mh - 1)
+    for y in range(1, mh - 1):
+        agregar_borde(0, y)
+        agregar_borde(mw - 1, y)
+
+    paso_max = max(18, tolerancia // 2)
+    rango_seed = max(72, tolerancia * 2)
+
+    while cola:
+        cx, cy, seed = cola.popleft()
+        cr, cg, cb, _ = px[cx, cy]
+        for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+            if nx < 0 or nx >= mw or ny < 0 or ny >= mh:
+                continue
+            nidx = ny * mw + nx
+            if visitado[nidx]:
+                continue
+            nr, ng, nb, na = px[nx, ny]
+            if na < 10 or (
+                max(abs(nr - cr), abs(ng - cg), abs(nb - cb)) <= paso_max
+                and max(abs(nr - seed[0]), abs(ng - seed[1]), abs(nb - seed[2])) <= rango_seed
+            ):
+                visitado[nidx] = 1
+                cola.append((nx, ny, seed))
+
+    removidos = sum(visitado)
+    if removidos / (mw * mh) < 0.02:
         raise ErrorImagen(
-            "El fondo no es uniforme y no se puede quitar automáticamente; sube un PNG con fondo transparente"
+            "No se pudo separar automáticamente el fondo de esta imagen; prueba con una imagen de fondo más limpio o PNG transparente.",
+            422,
         )
-    for punto in esquinas:
-        if img.getpixel(punto)[3] != 0:
-            ImageDraw.floodfill(img, punto, (0, 0, 0, 0), thresh=tolerancia)
+
+    mascara = Image.new("L", (mw, mh), 255)
+    mpx = mascara.load()
+    for y in range(mh):
+        fila = y * mw
+        for x in range(mw):
+            if visitado[fila + x]:
+                mpx[x, y] = 0
+
+    mascara = mascara.filter(ImageFilter.GaussianBlur(radius=0.8))
+    if (mw, mh) != (w, h):
+        mascara = mascara.resize((w, h), Image.Resampling.BILINEAR)
+
+    resultado = img.copy()
+    resultado.putalpha(mascara)
     salida = io.BytesIO()
-    img.save(salida, format="PNG", optimize=True)
+    resultado.save(salida, format="PNG", optimize=True)
     return salida.getvalue()

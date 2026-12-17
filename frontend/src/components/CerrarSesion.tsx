@@ -3,7 +3,7 @@
 export function CerrarSesion({ oscuro = false }: { oscuro?: boolean }) {
   async function salir() {
     await fetch('/bff/sesion', { method: 'DELETE' });
-    window.location.href = '/login';
+    window.location.href = '/';
   }
   return (
     <button

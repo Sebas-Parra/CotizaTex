@@ -7,7 +7,7 @@ const SILUETA_CUERPO =
   'M176 42 C196 80 304 80 324 42 L416 74 L490 172 L426 216 L388 178 L388 532 C388 538 384 542 378 542 L122 542 C116 542 112 538 112 532 L112 178 L74 216 L10 172 L84 74 Z';
 
 const SILUETA_MANGA =
-  'M92 64 C150 42 225 38 292 52 C345 64 388 112 406 184 L444 374 C446 384 438 392 428 394 L274 424 L274 524 C274 532 268 538 260 538 L108 538 C100 538 94 532 94 524 L94 260 C72 212 62 132 92 64 Z';
+  'M192 52 C226 40 274 40 308 52 L348 82 L374 342 C376 350 370 356 362 356 L362 526 C362 534 356 540 348 540 L152 540 C144 540 138 534 138 526 L138 356 C130 356 124 350 126 342 L152 82 Z';
 
 export interface DisenoEnPrenda {
   src: string;
@@ -15,6 +15,7 @@ export interface DisenoEnPrenda {
   proporcion: number;
   x: number;
   y: number;
+  rotacion?: number;
 }
 
 interface Props {
@@ -58,6 +59,7 @@ export function Camiseta({
   const h = diseno ? w * diseno.proporcion : 0;
   const cx = diseno ? area.x + (limitar(diseno.x, w, area.w) / 100) * area.w : 0;
   const cy = diseno ? area.y + (limitar(diseno.y, h, area.h) / 100) * area.h : 0;
+  const rotacion = diseno?.rotacion ?? 0;
 
   const centradoX = diseno ? Math.abs(diseno.x - 50) < 1.8 : false;
   const centradoY = diseno ? Math.abs(diseno.y - 50) < 1.8 : false;
@@ -172,21 +174,49 @@ export function Camiseta({
           ) : (
             <>
               <path
-                d="M94 260 Q140 285 186 300"
+                d="M192 52 Q250 74 308 52"
                 fill="none"
                 stroke="#000000"
-                strokeOpacity={oscuro ? '0.4' : '0.15'}
-                strokeWidth="3"
+                strokeOpacity={oscuro ? '0.45' : '0.16'}
+                strokeWidth="7"
               />
               <path
-                d="M274 424 L424 394"
+                d="M152 82 C205 112 295 112 348 82"
                 fill="none"
                 stroke="#000000"
                 strokeOpacity={oscuro ? '0.4' : '0.14'}
                 strokeWidth="3"
                 strokeDasharray="4 4"
               />
-              <path d="M92 64 Q158 170 112 268" fill="none" stroke="#000000" strokeOpacity={oscuro ? '0.35' : '0.12'} strokeWidth="2.5" strokeDasharray="4 4" />
+              <path
+                d="M126 356 L374 356 L374 374 L126 374 Z"
+                fill="#000000"
+                opacity={oscuro ? '0.32' : '0.1'}
+              />
+              <path
+                d="M126 356 L374 356"
+                fill="none"
+                stroke="#000000"
+                strokeOpacity={oscuro ? '0.5' : '0.18'}
+                strokeWidth="2.5"
+              />
+              <path
+                d="M128 342 L372 342 M128 348 L372 348"
+                fill="none"
+                stroke="#000000"
+                strokeOpacity={oscuro ? '0.35' : '0.12'}
+                strokeWidth="1.8"
+                strokeDasharray="3 3"
+              />
+              <path
+                d="M250 374 L250 532"
+                fill="none"
+                stroke="#000000"
+                strokeOpacity={oscuro ? '0.28' : '0.08'}
+                strokeWidth="2"
+                strokeDasharray="4 4"
+              />
+              <path d="M138 528 H362" stroke="#000000" strokeOpacity={oscuro ? '0.35' : '0.1'} strokeWidth="2" strokeDasharray="3 3" />
             </>
           )}
         </g>
@@ -230,65 +260,67 @@ export function Camiseta({
 
       {diseno && (
         <g clipPath={`url(#clip-area-${uid})`}>
-          <image
-            href={diseno.src}
-            x={cx - w / 2}
-            y={cy - h / 2}
-            width={w}
-            height={h}
-            preserveAspectRatio="xMidYMid meet"
-            style={{
-              cursor: editable ? 'grab' : 'default',
-              mixBlendMode: oscuro ? 'normal' : 'multiply',
-            }}
-            onPointerDown={(e) => {
-              if (!editable) return;
-              modo.current = 'mover';
-              setActivo(true);
-              (e.target as Element).setPointerCapture(e.pointerId);
-            }}
-          />
-          {editable && (
-            <g>
-              <rect
-                x={cx - w / 2}
-                y={cy - h / 2}
-                width={w}
-                height={h}
-                fill="none"
-                stroke={oscuro ? '#DEBB96' : '#271A16'}
-                strokeWidth="1.5"
-                strokeDasharray="4 3"
-                pointerEvents="none"
-              />
-              {onEscalar &&
-                [
-                  [cx - w / 2, cy - h / 2],
-                  [cx + w / 2, cy - h / 2],
-                  [cx - w / 2, cy + h / 2],
-                  [cx + w / 2, cy + h / 2],
-                ].map(([hx, hy], idx) => (
-                  <rect
-                    key={idx}
-                    x={hx - 6}
-                    y={hy - 6}
-                    width="12"
-                    height="12"
-                    rx="3"
-                    fill="#FFFFFF"
-                    stroke="#271A16"
-                    strokeWidth="2"
-                    style={{ cursor: 'nwse-resize' }}
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      modo.current = 'escalar';
-                      setActivo(true);
-                      (e.target as Element).setPointerCapture(e.pointerId);
-                    }}
-                  />
-                ))}
-            </g>
-          )}
+          <g transform={rotacion ? `rotate(${rotacion} ${cx} ${cy})` : undefined}>
+            <image
+              href={diseno.src}
+              x={cx - w / 2}
+              y={cy - h / 2}
+              width={w}
+              height={h}
+              preserveAspectRatio="xMidYMid meet"
+              style={{
+                cursor: editable ? 'grab' : 'default',
+                mixBlendMode: oscuro ? 'normal' : 'multiply',
+              }}
+              onPointerDown={(e) => {
+                if (!editable) return;
+                modo.current = 'mover';
+                setActivo(true);
+                (e.target as Element).setPointerCapture(e.pointerId);
+              }}
+            />
+            {editable && (
+              <g>
+                <rect
+                  x={cx - w / 2}
+                  y={cy - h / 2}
+                  width={w}
+                  height={h}
+                  fill="none"
+                  stroke={oscuro ? '#DEBB96' : '#271A16'}
+                  strokeWidth="1.5"
+                  strokeDasharray="4 3"
+                  pointerEvents="none"
+                />
+                {onEscalar &&
+                  [
+                    [cx - w / 2, cy - h / 2],
+                    [cx + w / 2, cy - h / 2],
+                    [cx - w / 2, cy + h / 2],
+                    [cx + w / 2, cy + h / 2],
+                  ].map(([hx, hy], idx) => (
+                    <rect
+                      key={idx}
+                      x={hx - 6}
+                      y={hy - 6}
+                      width="12"
+                      height="12"
+                      rx="3"
+                      fill="#FFFFFF"
+                      stroke="#271A16"
+                      strokeWidth="2"
+                      style={{ cursor: 'nwse-resize' }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        modo.current = 'escalar';
+                        setActivo(true);
+                        (e.target as Element).setPointerCapture(e.pointerId);
+                      }}
+                    />
+                  ))}
+              </g>
+            )}
+          </g>
         </g>
       )}
 

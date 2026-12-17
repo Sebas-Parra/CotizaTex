@@ -12,7 +12,7 @@ export interface Area {
 export const AREAS: Record<Vista, Area> = {
   Frente: { x: 162, y: 122, w: 176, h: 230 },
   Espalda: { x: 162, y: 108, w: 176, h: 230 },
-  Manga: { x: 158, y: 168, w: 154, h: 154 },
+  Manga: { x: 173, y: 168, w: 154, h: 154 },
 };
 
 export const ANCHO_REAL_CM: Record<Vista, number> = {

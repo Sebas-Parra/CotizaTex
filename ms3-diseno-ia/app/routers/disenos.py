@@ -29,6 +29,7 @@ def subir_diseno(
     id_detalle: Annotated[uuid.UUID, Form()],
     id_zona: Annotated[int, Form()],
     ancho_impresion_cm: Annotated[float, Form(ge=10, le=30)] = 10,
+    forzar: Annotated[bool, Form()] = False,
 ) -> DisenoOut:
     datos = archivo.file.read(s.max_bytes_archivo + 1)
     return disenos_servicio.subir_diseno_servicio(
@@ -41,6 +42,7 @@ def subir_diseno(
         id_detalle=id_detalle,
         id_zona=id_zona,
         ancho_impresion_cm=ancho_impresion_cm,
+        forzar=forzar,
     )
 
 

@@ -25,6 +25,7 @@ class DisenoPrenda(Base):
     coordenada_x: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     coordenada_y: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     ancho_impresion_cm: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    rotacion_grados: Mapped[int] = mapped_column(Integer, default=0)
     fondo_removido: Mapped[bool] = mapped_column(Boolean, default=False)
     fecha_carga: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
 
@@ -53,3 +54,17 @@ class CupoIADiario(Base):
 
     fecha: Mapped[date] = mapped_column(Date, primary_key=True)
     usados: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ImagenPedido(Base):
+    __tablename__ = "imagen_pedido"
+
+    id_imagen: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    id_pedido: Mapped[uuid.UUID] = mapped_column(Uuid, index=True)
+    origen: Mapped[str] = mapped_column(String(10))
+    etiqueta: Mapped[str] = mapped_column(String(200))
+    url_archivo: Mapped[str] = mapped_column(String(300))
+    ancho_px: Mapped[int] = mapped_column(Integer)
+    alto_px: Mapped[int] = mapped_column(Integer)
+    fondo_removido: Mapped[bool] = mapped_column(Boolean, default=False)
+    fecha_carga: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)

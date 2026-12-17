@@ -7,300 +7,334 @@ import { PasosPedido } from '@/components/PasosPedido';
 import { useToast } from '@/components/Toast';
 import { Alerta, Cargando, Titulo } from '@/components/ui';
 import { api, ApiError, codigo, mensajeError, urlBff } from '@/lib/api';
-import type { Cupo, Diseno, Generacion, Pedido } from '@/lib/tipos';
+import { guardarPasoBorrador } from '@/lib/borrador-paso';
+import type { Cupo, ImagenGaleria, Pedido } from '@/lib/tipos';
 
 type Pestana = 'subir' | 'ia';
 
 export default function CreaTuDiseno({ params }: { params: { id: string } }) {
   const { notificar } = useToast();
   const [pedido, setPedido] = useState<Pedido | null>(null);
-  const [disenos, setDisenos] = useState<Diseno[]>([]);
+  const [galeria, setGaleria] = useState<ImagenGaleria[]>([]);
   const [cupo, setCupo] = useState<Cupo | null>(null);
-  const [zona, setZona] = useState<number | null>(null);
   const [pestana, setPestana] = useState<Pestana>('subir');
-  const [ancho, setAncho] = useState(10);
   const [prompt, setPrompt] = useState('');
   const [ocupado, setOcupado] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
+  const [vistaPreviaArchivo, setVistaPreviaArchivo] = useState<string | null>(null);
+  const [imagenAEliminar, setImagenAEliminar] = useState<ImagenGaleria | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (vistaPreviaArchivo) URL.revokeObjectURL(vistaPreviaArchivo);
+    };
+  }, [vistaPreviaArchivo]);
 
   const recargar = useCallback(async () => {
-    const [p, d, c] = await Promise.all([
+    const [p, c, g] = await Promise.all([
       api<Pedido>(`cotizacion/pedidos/${params.id}`),
-      api<Diseno[]>(`diseno/disenos?id_pedido=${params.id}`),
       api<Cupo>(`diseno/ia/pedidos/${params.id}/cupo`),
+      api<ImagenGaleria[]>(`diseno/galeria?id_pedido=${params.id}`),
     ]);
     setPedido(p);
-    setDisenos(d);
     setCupo(c);
-    setZona((z) => z ?? p.detalles[0]?.zonas[0]?.idZona ?? null);
+    setGaleria(g);
   }, [params.id]);
 
   useEffect(() => {
-    recargar().catch((e) => setError(mensajeError(e)));
-  }, [recargar]);
+    guardarPasoBorrador(params.id, 'diseno');
+    recargar().catch((e) => setErrorCarga(mensajeError(e)));
+  }, [params.id, recargar]);
 
-  if (!pedido) return error ? <Alerta>{error}</Alerta> : <Cargando />;
+  if (!pedido) return errorCarga ? <Alerta>{errorCarga}</Alerta> : <Cargando />;
 
   const detalle = pedido.detalles[0];
   const editable = pedido.estado === 'Borrador' || pedido.estado === 'Por revisar';
-  const disenoZona = disenos.find((d) => d.id_zona === zona);
-  const nombreZona = detalle.zonas.find((z) => z.idZona === zona)?.nombreZona ?? '';
+  const limiteGaleria = 10;
+  const galeriaLlena = galeria.length >= limiteGaleria;
 
   async function ejecutar<T>(etiqueta: string, fn: () => Promise<T>, exito?: string) {
     setOcupado(etiqueta);
-    setError(null);
-    setAviso(null);
     try {
       await fn();
-      if (exito) {
-        setAviso(exito);
-        notificar(exito, 'exito');
-      }
+      if (exito) notificar(exito, 'exito');
     } catch (e) {
-      const msg = mensajeError(e);
-      setError(msg);
-      notificar(msg, 'error');
+      notificar(mensajeError(e), 'error');
       if (e instanceof ApiError && e.status === 503) setPestana('subir');
     } finally {
       setOcupado(null);
     }
   }
 
-  function subir(e: FormEvent<HTMLFormElement>) {
+  function subirAGaleria(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const datos = new FormData(e.currentTarget);
-    const archivo = datos.get('archivo') as File | null;
-    if (!archivo || archivo.size === 0) return setError('Elige un archivo PNG o JPG');
-    if (archivo.size > 10 * 1024 * 1024) return setError('El archivo supera los 10 MB');
-    datos.set('id_pedido', pedido!.idPedido);
-    datos.set('id_detalle', detalle.idDetalle);
-    datos.set('id_zona', String(zona));
-    datos.set('ancho_impresion_cm', String(ancho));
     const form = e.currentTarget;
-    void ejecutar('subir', async () => {
-      const d = await api<Diseno>('diseno/disenos', { method: 'POST', body: datos });
-      setDisenos((prev) => [...prev.filter((x) => x.id_zona !== d.id_zona), d]);
-      form.reset();
-      setAviso(d.advertencia ?? `Diseño cargado: ${d.resolucion_dpi} ppp a ${d.ancho_impresion_cm} cm.`);
-    });
+    const datos = new FormData(form);
+    const archivo = datos.get('archivo') as File | null;
+    if (!archivo || archivo.size === 0) {
+      notificar('Elige un archivo PNG o JPG.', 'error');
+      return;
+    }
+    if (archivo.size > 10 * 1024 * 1024) {
+      notificar('El archivo supera los 10 MB.', 'error');
+      return;
+    }
+    datos.set('id_pedido', pedido!.idPedido);
+    void ejecutar(
+      'subir',
+      async () => {
+        const img = await api<ImagenGaleria>('diseno/galeria', { method: 'POST', body: datos });
+        setGaleria((prev) => [img, ...prev]);
+        form.reset();
+        setVistaPreviaArchivo(null);
+      },
+      'Imagen guardada en tu galería.',
+    );
   }
 
-  const generar = (e: FormEvent) => {
+  const generarConIA = (e: FormEvent) => {
     e.preventDefault();
-    void ejecutar('ia', async () => {
-      const g = await api<Generacion>('diseno/ia/generaciones', {
-        method: 'POST',
-        json: { id_pedido: pedido.idPedido, prompt },
-      });
-      setCupo((prev) =>
-        prev
-          ? {
-              ...prev,
-              usados: prev.usados + 1,
-              restantes: Math.max(prev.restantes - 1, 0),
-              generaciones: [g, ...prev.generaciones],
-            }
-          : prev,
-      );
-      setAviso('Diseño generado. Elige «Usar este diseño» para colocarlo en la prenda.');
-    });
+    void ejecutar(
+      'ia',
+      async () => {
+        const g = await api('diseno/ia/generaciones', {
+          method: 'POST',
+          json: { id_pedido: pedido.idPedido, prompt },
+        });
+        setCupo((prev) =>
+          prev
+            ? {
+                ...prev,
+                usados: prev.usados + 1,
+                restantes: Math.max(prev.restantes - 1, 0),
+                generaciones: [g as Cupo['generaciones'][number], ...prev.generaciones],
+              }
+            : prev,
+        );
+        const listaActualizada = await api<ImagenGaleria[]>(`diseno/galeria?id_pedido=${pedido.idPedido}`);
+        setGaleria(listaActualizada);
+        setPrompt('');
+      },
+      'Diseño generado y guardado en tu galería.',
+    );
   };
 
   return (
-    <>
+    <div className="space-y-6">
       <PasosPedido pasoActual={2} idPedido={pedido.idPedido} />
-      <Titulo titulo="Crea tu diseño" subtitulo={`Pedido #${codigo(pedido.idPedido)} · ${detalle.nombrePrenda} ${detalle.color}`}>
+      <Titulo
+        titulo="Crea tu diseño"
+        subtitulo={`Pedido #${codigo(pedido.idPedido)} · ${detalle.nombrePrenda} ${detalle.color}`}
+      >
         <Link href={`/cliente/pedidos/${pedido.idPedido}/vista-previa`} className="btn-primario">
           Ir a la vista previa
         </Link>
       </Titulo>
 
-      {!editable && <Alerta tipo="aviso">El pedido está «{pedido.estado}»: el diseño ya no puede modificarse.</Alerta>}
-
-      <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Zona">
-        {detalle.zonas.map((z) => {
-          const tiene = disenos.some((d) => d.id_zona === z.idZona);
-          return (
-            <button
-              key={z.idZona}
-              role="tab"
-              aria-selected={zona === z.idZona}
-              onClick={() => setZona(z.idZona)}
-              className={`btn ${zona === z.idZona ? 'bg-cafe text-crema' : 'border border-piedra bg-white'}`}
-            >
-              {z.nombreZona} {tiene ? '✓' : ''}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <section className="tarjeta space-y-4">
-          <div className="flex rounded-xl bg-crema p-1" role="tablist" aria-label="Origen del diseño">
-            {(['subir', 'ia'] as const).map((p) => (
-              <button
-                key={p}
-                role="tab"
-                aria-selected={pestana === p}
-                onClick={() => setPestana(p)}
-                className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold ${pestana === p ? 'bg-white shadow' : 'text-cafe-medio'}`}
-              >
-                {p === 'subir' ? 'Subir imagen' : 'Generar con IA'}
-              </button>
-            ))}
+      <section className="tarjeta space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2>Crea o sube tu imagen</h2>
+            <p className="text-xs text-cafe-medio">
+              Guarda tus diseños aquí y luego colócalos en la zona que elijas dentro de la vista previa 2D.
+            </p>
           </div>
+          <span className="rounded-full bg-crema px-3 py-1 text-xs font-semibold text-cafe">
+            {galeria.length} de {limiteGaleria} guardadas
+          </span>
+        </div>
 
-          {error && <Alerta>{error}</Alerta>}
-          {aviso && <Alerta tipo={aviso.includes('inferior a 300') ? 'aviso' : 'exito'}>{aviso}</Alerta>}
+        <div className="flex rounded-xl bg-crema p-1" role="tablist" aria-label="Origen del diseño">
+          {(['subir', 'ia'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={pestana === p}
+              onClick={() => setPestana(p)}
+              className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${
+                pestana === p ? 'bg-white text-cafe shadow' : 'text-cafe-medio hover:text-cafe'
+              }`}
+            >
+              {p === 'subir' ? 'Subir imagen' : 'Generar con IA'}
+            </button>
+          ))}
+        </div>
 
-          {pestana === 'subir' ? (
-            <form onSubmit={subir} className="space-y-4">
-              <div>
-                <label htmlFor="archivo" className="etiqueta">Imagen para «{nombreZona}»</label>
-                <input id="archivo" name="archivo" type="file" accept="image/png,image/jpeg" disabled={!editable} className="campo file:mr-3 file:rounded-lg file:border-0 file:bg-arena file:px-3 file:py-1.5 file:font-semibold" />
-                <p className="mt-1 text-xs text-cafe-medio">Formatos PNG o JPG hasta 10 MB.</p>
-              </div>
-              <div>
-                <label htmlFor="ancho" className="etiqueta">Ancho de impresión: {ancho} cm</label>
-                <input id="ancho" type="range" min={10} max={30} step={0.5} value={ancho} onChange={(e) => setAncho(Number(e.target.value))} className="w-full accent-cafe" />
-                <p className="mt-1 text-xs text-cafe-medio">
-                  Para imprimir a {ancho} cm se necesitan al menos {Math.ceil((ancho / 2.54) * 150)} px de ancho (150 ppp); lo ideal son{' '}
-                  {Math.ceil((ancho / 2.54) * 300)} px (300 ppp).
-                </p>
-              </div>
-              <button className="btn-primario w-full" disabled={!editable || ocupado !== null}>
-                {ocupado === 'subir' ? 'Validando…' : 'Subir diseño'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={generar} className="space-y-4">
-              <p className="rounded-xl bg-arena-clara px-4 py-3 text-sm font-semibold" aria-live="polite">
-                Te quedan {cupo?.restantes ?? '…'} de {cupo?.limite ?? 5} generaciones para este pedido
-              </p>
-              <div>
-                <label htmlFor="prompt" className="etiqueta">Describe tu diseño</label>
-                <textarea
-                  id="prompt"
-                  rows={3}
-                  maxLength={500}
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="Ej.: un colibrí geométrico en tonos café y dorado, estilo minimalista"
-                  className="campo"
-                />
-              </div>
-              <button className="btn-primario w-full" disabled={!editable || ocupado !== null || prompt.trim().length < 3 || cupo?.restantes === 0}>
-                {ocupado === 'ia' ? 'Generando (hasta 30 s)…' : 'Generar con IA'}
-              </button>
-              {cupo && cupo.generaciones.length > 0 && (
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {cupo.generaciones.map((g) => (
-                    <li key={g.id_generacion} className="rounded-xl border border-piedra/60 p-2 text-xs">
-                      {g.url_resultado ? (
-                        <img src={urlBff(g.url_resultado)} alt={g.prompt_texto} className="aspect-square w-full rounded-lg bg-crema object-contain" />
-                      ) : (
-                        <div className="grid aspect-square place-items-center rounded-lg bg-crema text-cafe-medio">{g.estado_api === 'FALLIDA' ? 'Falló' : 'Pendiente'}</div>
-                      )}
-                      <p className="mt-1 line-clamp-2" title={g.prompt_texto}>{g.prompt_texto}</p>
-                      {g.url_resultado && editable && (
-                        <button
-                          type="button"
-                          className="mt-1 font-semibold underline"
-                          disabled={ocupado !== null}
-                          onClick={() =>
-                            ejecutar(
-                              'usar',
-                              async () => {
-                                const d = await api<Diseno>(`diseno/ia/generaciones/${g.id_generacion}/usar`, {
-                                  method: 'POST',
-                                  json: { id_detalle: detalle.idDetalle, id_zona: zona, ancho_impresion_cm: 10 },
-                                });
-                                setDisenos((prev) => [...prev.filter((x) => x.id_zona !== d.id_zona), d]);
-                              },
-                              `Diseño colocado en «${nombreZona}».`,
-                            )
-                          }
-                        >
-                          Usar en {nombreZona}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+        {pestana === 'subir' ? (
+          <form onSubmit={subirAGaleria} className="space-y-4">
+            <div>
+              <label htmlFor="archivo" className="etiqueta">
+                Archivo PNG o JPG
+              </label>
+              <input
+                id="archivo"
+                name="archivo"
+                type="file"
+                accept="image/png,image/jpeg"
+                disabled={!editable || galeriaLlena}
+                onChange={(e) => {
+                  const archivo = e.target.files?.[0];
+                  setVistaPreviaArchivo(archivo ? URL.createObjectURL(archivo) : null);
+                }}
+                className="campo file:mr-3 file:rounded-lg file:border-0 file:bg-arena file:px-3 file:py-1.5 file:font-semibold"
+              />
+              <p className="mt-1 text-xs text-cafe-medio">Formatos PNG o JPG hasta 10 MB.</p>
+              {vistaPreviaArchivo && (
+                <div className="mt-3 rounded-xl border border-piedra/60 bg-crema/50 p-3">
+                  <p className="mb-2 text-xs font-semibold text-cafe-medio">Vista previa del archivo seleccionado</p>
+                  <img
+                    src={vistaPreviaArchivo}
+                    alt="Vista previa de la imagen seleccionada"
+                    className="mx-auto max-h-48 rounded-lg object-contain"
+                  />
+                </div>
               )}
-            </form>
-          )}
-        </section>
+            </div>
+            <button className="btn-primario w-full" disabled={!editable || galeriaLlena || ocupado !== null}>
+              {ocupado === 'subir' ? 'Guardando…' : galeriaLlena ? 'Galería llena (máx. 10)' : 'Guardar en galería'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={generarConIA} className="space-y-4">
+            <p className="rounded-xl bg-arena-clara px-4 py-3 text-sm font-semibold" aria-live="polite">
+              Te quedan {cupo?.restantes ?? '…'} de {cupo?.limite ?? 5} generaciones para este pedido
+            </p>
+            <div>
+              <label htmlFor="prompt" className="etiqueta">
+                Describe tu diseño
+              </label>
+              <textarea
+                id="prompt"
+                rows={3}
+                maxLength={500}
+                value={prompt}
+                disabled={!editable}
+                onChange={(e) => setPrompt(e.target.value)}
+                placeholder="Ej.: un colibrí geométrico en tonos café y dorado, estilo minimalista"
+                className="campo"
+              />
+            </div>
+            <button
+              className="btn-primario w-full"
+              disabled={
+                !editable || galeriaLlena || ocupado !== null || prompt.trim().length < 3 || cupo?.restantes === 0
+              }
+            >
+              {ocupado === 'ia'
+                ? 'Generando…'
+                : galeriaLlena
+                  ? 'Galería llena (máx. 10)'
+                  : 'Generar con IA'}
+            </button>
+          </form>
+        )}
+      </section>
 
-        <aside className="tarjeta space-y-3 lg:self-start">
-          <h2>Diseño de «{nombreZona}»</h2>
-          {disenoZona ? (
-            <>
-              <img src={urlBff(disenoZona.url)} alt={`Diseño ${nombreZona}`} className="aspect-square w-full rounded-xl fondo-cuadricula object-contain" />
-              <p className="text-sm">
-                {disenoZona.ancho_px}×{disenoZona.alto_px} px · {disenoZona.resolucion_dpi} ppp a {disenoZona.ancho_impresion_cm} cm
-              </p>
-              <p className={`text-sm font-semibold ${disenoZona.calidad === 'OPTIMA' ? 'text-emerald-800' : 'text-amber-800'}`}>
-                {disenoZona.calidad === 'OPTIMA' ? 'Calidad óptima' : 'Calidad aceptable (bajo 300 ppp)'}
-              </p>
-              {editable && (
-                <div className="flex flex-wrap gap-2">
+      <section className="tarjeta space-y-4">
+        <div>
+          <h2>Imágenes guardadas ({galeria.length} / {limiteGaleria})</h2>
+          <p className="text-xs text-cafe-medio">
+            Puedes quitar el fondo o eliminar las que no necesites. Para ubicarlas en la camiseta, continúa a la vista previa 2D.
+          </p>
+        </div>
+
+        {galeria.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-piedra/70 bg-crema/30 px-4 py-8 text-center text-sm text-cafe-medio">
+            Todavía no tienes imágenes guardadas en este pedido. Sube una imagen o créala con IA arriba.
+          </p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {galeria.map((img) => (
+              <article
+                key={img.id_imagen}
+                className="relative flex flex-col justify-between gap-3 rounded-2xl border border-piedra/70 bg-white p-3.5 shadow-sm"
+              >
+                {editable && (
                   <button
-                    className="btn-secundario"
-                    disabled={ocupado !== null || disenoZona.fondo_removido}
+                    type="button"
+                    aria-label={`Eliminar imagen ${img.etiqueta}`}
+                    disabled={ocupado !== null}
+                    onClick={() => setImagenAEliminar(img)}
+                    className="absolute right-2.5 top-2.5 z-10 grid h-7 w-7 place-items-center rounded-full border border-piedra/80 bg-white/95 text-sm font-bold text-cafe shadow-sm transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                  >
+                    ×
+                  </button>
+                )}
+
+                <div className="space-y-2">
+                  <div className="overflow-hidden rounded-xl border border-piedra/40 fondo-cuadricula">
+                    <img
+                      src={urlBff(img.url)}
+                      alt={img.etiqueta}
+                      className="aspect-square w-full object-contain p-2"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-semibold text-cafe" title={img.etiqueta}>
+                      {img.etiqueta}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-crema px-2 py-0.5 font-semibold text-cafe-medio">
+                      {img.origen === 'IA' ? 'IA' : 'Subida'}
+                    </span>
+                  </div>
+                </div>
+
+                {editable && (
+                  <button
+                    type="button"
+                    className="btn-secundario w-full text-xs"
+                    disabled={ocupado !== null || img.fondo_removido}
                     onClick={() =>
-                      ejecutar(
-                        'fondo',
+                      void ejecutar(
+                        `fondo-${img.id_imagen}`,
                         async () => {
-                          const d = await api<Diseno>(`diseno/disenos/${disenoZona.id_diseno}/quitar-fondo`, {
+                          const actualizada = await api<ImagenGaleria>(`diseno/galeria/${img.id_imagen}/quitar-fondo`, {
                             method: 'POST',
                           });
-                          setDisenos((prev) => prev.map((x) => (x.id_diseno === d.id_diseno ? d : x)));
+                          setGaleria((prev) =>
+                            prev.map((x) => (x.id_imagen === actualizada.id_imagen ? actualizada : x)),
+                          );
                         },
                         'Fondo eliminado.',
                       )
                     }
                   >
-                    {disenoZona.fondo_removido ? 'Fondo quitado' : ocupado === 'fondo' ? 'Procesando…' : 'Quitar fondo'}
+                    {img.fondo_removido
+                      ? 'Fondo quitado'
+                      : ocupado === `fondo-${img.id_imagen}`
+                        ? 'Procesando…'
+                        : 'Quitar fondo'}
                   </button>
-                  <button
-                    className="btn-peligro"
-                    disabled={ocupado !== null}
-                    onClick={() => setConfirmarEliminar(true)}
-                  >
-                    Eliminar
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-cafe-medio">Todavía no hay diseño para esta zona.</p>
-          )}
-        </aside>
-      </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
       <Confirmacion
-        abierto={confirmarEliminar && Boolean(disenoZona)}
-        titulo="Eliminar diseño"
-        mensaje={`Se quitará el diseño asignado a «${nombreZona}» de este pedido.`}
+        abierto={Boolean(imagenAEliminar)}
+        titulo="Eliminar imagen guardada"
+        mensaje={`¿Seguro que deseas eliminar «${imagenAEliminar?.etiqueta ?? ''}» de tus imágenes guardadas?`}
         textoConfirmar="Sí, eliminar"
         peligroso
-        ocupado={ocupado === 'borrar'}
-        onCancelar={() => setConfirmarEliminar(false)}
+        ocupado={ocupado === 'eliminar-galeria'}
+        onCancelar={() => setImagenAEliminar(null)}
         onConfirmar={() => {
-          if (!disenoZona) return;
+          if (!imagenAEliminar) return;
+          const objetivo = imagenAEliminar;
           void ejecutar(
-            'borrar',
+            'eliminar-galeria',
             async () => {
-              await api(`diseno/disenos/${disenoZona.id_diseno}`, { method: 'DELETE' });
-              setDisenos((prev) => prev.filter((x) => x.id_diseno !== disenoZona.id_diseno));
-              setConfirmarEliminar(false);
+              await api(`diseno/galeria/${objetivo.id_imagen}`, { method: 'DELETE' });
+              setGaleria((prev) => prev.filter((x) => x.id_imagen !== objetivo.id_imagen));
+              setImagenAEliminar(null);
             },
-            'Diseño eliminado.',
+            'Imagen eliminada de tu galería.',
           );
         }}
       />
-    </>
+    </div>
   );
 }

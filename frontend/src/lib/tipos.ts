@@ -87,6 +87,7 @@ export interface Diseno {
   coordenada_y: number | null;
   ancho_impresion_cm: number;
   ancho_max_cm: number;
+  rotacion_grados?: number;
   fondo_removido: boolean;
   calidad: 'RECHAZADA' | 'ADVERTENCIA' | 'OPTIMA';
   advertencia: string | null;
@@ -101,6 +102,18 @@ export interface Generacion {
 }
 
 export interface Cupo { limite: number; usados: number; restantes: number; generaciones: Generacion[] }
+
+export interface ImagenGaleria {
+  id_imagen: string;
+  id_pedido: string;
+  origen: 'SUBIDO' | 'IA';
+  etiqueta: string;
+  url: string;
+  ancho_px: number;
+  alto_px: number;
+  fondo_removido: boolean;
+  fecha_carga: string;
+}
 
 export interface UsuarioCuenta {
   idUsuario: string;

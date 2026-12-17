@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { DisenosPedido } from '@/components/DisenosPedido';
 import { HistorialPagos } from '@/components/HistorialPagos';
@@ -51,6 +52,9 @@ export default function GestionPedido({ params }: { params: { id: string } }) {
     <>
       <Titulo titulo={`Pedido #${codigo(pedido.idPedido)}`} subtitulo={`Creado ${fecha(pedido.fechaCreacion, true)} · vence ${fecha(pedido.fechaVencimiento)}`}>
         <InsigniaEstado estado={pedido.estado} />
+        <Link href="/admin/pedidos" className="btn-secundario">
+          ← Volver a pedidos
+        </Link>
       </Titulo>
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="space-y-4">

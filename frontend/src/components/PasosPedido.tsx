@@ -15,10 +15,10 @@ export function PasosPedido({
   idPedido?: string;
 }) {
   const enlaces: Record<number, string | null> = {
-    1: idPedido ? `/cliente/pedidos/${idPedido}` : null,
+    1: '/cliente/pedido/nuevo',
     2: idPedido ? `/cliente/pedidos/${idPedido}/diseno` : null,
     3: idPedido ? `/cliente/pedidos/${idPedido}/vista-previa` : null,
-    4: idPedido ? `/cliente/pedidos/${idPedido}` : null,
+    4: idPedido ? `/cliente/pedidos/${idPedido}/cotizacion` : null,
   };
 
   return (

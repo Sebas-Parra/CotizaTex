@@ -25,17 +25,17 @@ from app.seguridad import Usuario
 log = logging.getLogger(__name__)
 
 
-def evaluar_ppp(ancho_px: int, ancho_cm: float, s: Settings) -> tuple[int, CalidadPpp]:
+def evaluar_ppp(ancho_px: int, ancho_cm: float, s: Settings, permitir_baja: bool = False) -> tuple[int, CalidadPpp]:
     ppp = calcular_ppp(ancho_px, ancho_cm)
     calidad = clasificar_ppp(ppp, s.ppp_minimo, s.ppp_recomendado)
-    if calidad == CalidadPpp.RECHAZADA:
+    if calidad == CalidadPpp.RECHAZADA and not permitir_baja:
         maximo = ancho_maximo_cm(ancho_px, s.ppp_minimo)
         sugerencia = (
-            f" Reduce el ancho a {maximo:.1f} cm o menos." if maximo >= s.ancho_min_cm else " Sube una imagen más grande."
+            f" Se recomienda reducir el ancho a {maximo:.1f} cm o menos." if maximo >= s.ancho_min_cm else " Sube una imagen más grande."
         )
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"Resolución insuficiente: {ppp:.0f} ppp a {ancho_cm:g} cm (mínimo {s.ppp_minimo:.0f} ppp).{sugerencia}",
+            f"Esta imagen tiene baja nitidez para imprimirse a {ancho_cm:g} cm y podría verse borrosa.{sugerencia}",
         )
     return round(ppp), calidad
 
@@ -55,12 +55,14 @@ def registrar_diseno(
     id_zona: int,
     ancho_cm: float,
     origen: str,
+    permitir_baja: bool = False,
+    fondo_removido: bool = False,
 ) -> DisenoPrenda:
     try:
         info = validar_imagen(datos, s.max_bytes_archivo)
     except ErrorImagen as e:
         raise HTTPException(e.status_code, str(e)) from e
-    ppp, _ = evaluar_ppp(info.ancho_px, ancho_cm, s)
+    ppp, _ = evaluar_ppp(info.ancho_px, ancho_cm, s, permitir_baja=permitir_baja)
 
     previos = db.scalars(
         select(DisenoPrenda).where(DisenoPrenda.id_detalle == id_detalle, DisenoPrenda.id_zona == id_zona)
@@ -81,7 +83,7 @@ def registrar_diseno(
         coordenada_x=Decimal("50"),
         coordenada_y=Decimal("40"),
         ancho_impresion_cm=Decimal(str(ancho_cm)),
-        fondo_removido=False,
+        fondo_removido=fondo_removido,
     )
     db.add(diseno)
     db.commit()
@@ -113,6 +115,7 @@ def subir_diseno_servicio(
     id_detalle: uuid.UUID,
     id_zona: int,
     ancho_impresion_cm: float,
+    forzar: bool = False,
 ) -> DisenoOut:
     pedido = pedido_propio_editable(ms1, usuario, str(id_pedido))
     validar_detalle(pedido, str(id_detalle), id_zona)
@@ -125,6 +128,7 @@ def subir_diseno_servicio(
         id_zona=id_zona,
         ancho_cm=ancho_impresion_cm,
         origen="SUBIDO",
+        permitir_baja=forzar,
     )
     return a_salida(diseno, s)
 
@@ -170,13 +174,14 @@ def actualizar_configuracion_servicio(
     cambios: ConfiguracionIn,
 ) -> DisenoOut:
     diseno, pedido = diseno_editable(db, ms1, usuario, id_diseno)
-    ppp, _ = evaluar_ppp(diseno.ancho_px, cambios.ancho_impresion_cm, s)
+    ppp, _ = evaluar_ppp(diseno.ancho_px, cambios.ancho_impresion_cm, s, permitir_baja=cambios.forzar)
     if cambios.id_zona is not None:
         validar_detalle(pedido, str(diseno.id_detalle), cambios.id_zona)
         diseno.id_zona = cambios.id_zona
     diseno.coordenada_x = Decimal(str(round(cambios.coordenada_x, 2)))
     diseno.coordenada_y = Decimal(str(round(cambios.coordenada_y, 2)))
     diseno.ancho_impresion_cm = Decimal(str(round(cambios.ancho_impresion_cm, 2)))
+    diseno.rotacion_grados = cambios.rotacion_grados
     diseno.resolucion_dpi = ppp
     db.commit()
     return a_salida(diseno, s)
